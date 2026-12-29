@@ -34,75 +34,11 @@
 
   main{grid-area:main;display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
   .stage{
-    position:relative;
     flex:1;min-height:0;background:var(--panel);border-radius:22px;padding:6px;
     border:1px solid var(--line);
     box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
   }
   #scene{width:100%;height:100%;display:block;border-radius:17px}
-  .ptable{
-    position:absolute;bottom:14px;left:14px;z-index:3;
-    background:rgba(9,29,38,.9);border:1.5px solid rgba(216,174,95,.5);
-    border-radius:14px;padding:9px 12px 11px;
-  }
-  .pt-title{font-size:13px;color:#E9D9A8;margin-bottom:7px;text-align:center}
-  .pt-grid{display:grid;grid-template-columns:auto 48px 48px;gap:5px;align-items:center}
-  .pt-col,.pt-row{font-size:12px;color:var(--muted);white-space:nowrap}
-  .pt-col{text-align:center}
-  .pt-row{text-align:left}
-  .pt-cell{
-    width:48px;height:28px;border-radius:8px;border:1.5px dashed rgba(216,174,95,.45);
-    background:rgba(255,255,255,.03);position:relative;
-  }
-  .pt-cell.on{
-    border-style:solid;border-color:#F0D28E;
-    background:linear-gradient(180deg,#F6E4B4,#D8AE5F);
-  }
-  .pt-cell.on::after{
-    content:"";position:absolute;left:50%;top:46%;width:6px;height:11px;
-    border:solid #2F4A22;border-width:0 2.5px 2.5px 0;
-    transform:translate(-50%,-50%) rotate(40deg);
-  }
-  .pt-cell.now{box-shadow:0 0 0 2px rgba(126,203,242,.85)}
-  .tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-  .tbtn{
-    font-family:inherit;font-size:13px;color:#E9D9A8;cursor:pointer;
-    background:rgba(255,255,255,.05);border:1px solid rgba(216,174,95,.45);
-    border-radius:11px;padding:6px 11px;white-space:nowrap;
-  }
-  .tbtn:active{transform:scale(.96)}
-  .tbtn:focus-visible{outline:2px solid #F0D28E;outline-offset:2px}
-  .trybtn{
-    display:none;position:absolute;left:50%;bottom:20px;transform:translateX(-50%);
-    font-family:inherit;font-size:19px;font-weight:bold;color:#22331B;cursor:pointer;
-    background:linear-gradient(180deg,#FBEBBF,#E8C471);
-    border:0;border-radius:16px;padding:13px 30px;
-    box-shadow:0 0 0 3px #122F27, 0 8px 20px rgba(0,0,0,.45);
-  }
-  .trybtn.show{display:block}
-  .trybtn:active{transform:translateX(-50%) scale(.97)}
-  .app.explain .slider-wrap{display:none}
-  .app.explain .ptable{display:none}
-  .bye{
-    position:fixed;inset:0;z-index:20;display:none;
-    background:rgba(6,22,29,.94);align-items:center;justify-content:center;padding:20px;
-  }
-  .bye.show{display:flex}
-  .bye-card{
-    background:#0F2E3A;border:1.5px solid rgba(216,174,95,.5);border-radius:22px;
-    padding:26px 22px;max-width:420px;text-align:center;
-  }
-  .bye-card h2{margin:0 0 6px;font-size:22px;color:#F3E6C8}
-  .bye-card p{margin:0 0 16px;font-size:14px;color:var(--muted);line-height:1.5}
-  .bye-card a,.bye-card button{
-    display:block;width:100%;margin:8px 0;font-family:inherit;font-size:16px;
-    text-decoration:none;color:#22331B;font-weight:bold;cursor:pointer;
-    background:linear-gradient(180deg,#FBEBBF,#E8C471);border:0;border-radius:14px;padding:13px;
-  }
-  @media (max-aspect-ratio: 4/5){
-    .tbtn{font-size:11px;padding:5px 8px}
-    .trybtn{font-size:16px;padding:11px 22px;bottom:14px}
-  }
   .caption{
     height:30px;display:flex;align-items:center;justify-content:center;
     font-size:16px;font-weight:bold;color:#F3E6C8;text-align:center;
@@ -235,10 +171,6 @@
 <div class="app">
   <header>
     <h1>النبتة بتشرب إزاي؟ <span>العلوم · الصف الرابع</span></h1>
-    <div class="tools">
-      <button class="tbtn" id="replay">إعادة الشرح</button>
-      <button class="tbtn" id="exit">خروج</button>
-    </div>
     <div class="stars" id="stars">
       <svg viewBox="0 0 24 24" aria-hidden="true" class="off"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9z" fill="#F3C95C"/></svg>
       <svg viewBox="0 0 24 24" aria-hidden="true" class="off"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9z" fill="#F3C95C"/></svg>
@@ -268,18 +200,7 @@
   <main>
     <div class="stage">
       <canvas id="scene" width="1056" height="520"></canvas>
-      <div class="ptable" id="ptable" aria-label="الحالات اللي جربتها">
-        <div class="pt-title">جرّبت إيه؟</div>
-        <div class="pt-grid">
-          <div></div><div class="pt-col">مية</div><div class="pt-col">من غير مية</div>
-          <div class="pt-row">ضوء</div>
-          <div class="pt-cell" data-c="wl"></div><div class="pt-cell" data-c="dl"></div>
-          <div class="pt-row">ضلمة</div>
-          <div class="pt-cell" data-c="wd"></div><div class="pt-cell" data-c="dd"></div>
-        </div>
-      </div>
     </div>
-    <button class="trybtn" id="try">جرّب بنفسك</button>
     <div class="caption" id="caption"><span id="captionText"></span></div>
     <div class="controls">
       <button class="play" id="play" aria-label="شغّل الدرس"></button>
@@ -295,15 +216,6 @@
       </div>
     </div>
   </main>
-</div>
-<div class="bye" id="bye">
-  <div class="bye-card">
-    <h2>خلصنا</h2>
-    <p>تقدر تختار درس تاني، أو تقفل الصفحة.</p>
-    <a href="./">قايمة الدروس</a>
-    <a href="./plant.html">درس النبتة</a>
-    <button id="byeClose">اقفل</button>
-  </div>
 </div>
 <div id="compat" style="position:fixed;left:-9999px;top:-9999px"></div>
 <script>
@@ -1006,7 +918,7 @@
     var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     update(dt);
-    if (!sim.running && sim.mode === "try") {
+    if (!sim.running) {
       var line = stateLine();
       if (line !== lastStateLine) {
         lastStateLine = line;
@@ -1014,7 +926,6 @@
         captionEl.classList.add("show");
       }
     } else { lastStateLine = ""; }
-    markTable();
     draw(dt);
     window.requestAnimationFrame(frame);
   }
@@ -1067,18 +978,6 @@
   var autoTimer = null;
 
   var lightInput = document.getElementById("light");
-  var ptable = document.getElementById("ptable");
-  var seen = {};
-  function markTable() {
-    var wet = sim.water >= 0.35, bright = sim.light >= 0.45;
-    var id = (wet ? "w" : "d") + (bright ? "l" : "d");
-    seen[id] = true;
-    var cells = ptable.querySelectorAll(".pt-cell");
-    for (var i = 0; i < cells.length; i++) {
-      var c = cells[i];
-      c.className = "pt-cell" + (seen[c.getAttribute("data-c")] ? " on" : "") + (c.getAttribute("data-c") === id ? " now" : "");
-    }
-  }
   function setSliderFill(v) { waterInput.style.setProperty("--fill", (v * 100) + "%"); }
   function setLightFill(v) { lightInput.style.setProperty("--fill", (v * 100) + "%"); }
   function stateLine() {
@@ -1149,25 +1048,6 @@
   audio.addEventListener("error", function () { if (audioOk !== true) { audioOk = false; } });
   audio.addEventListener("ended", function () { if (sim.running) { nextBeat(); } });
 
-  /* ---------- lesson cycle: explain, then try ---------- */
-  var appEl = document.querySelector(".app");
-  var tryBtn = document.getElementById("try");
-  var replayBtn = document.getElementById("replay");
-  var exitBtn = document.getElementById("exit");
-  var byeEl = document.getElementById("bye");
-  var STORE = "sci.plant.v1";
-
-  function setMode(m) {
-    sim.mode = m;
-    if (m === "try") { appEl.classList.remove("explain"); tryBtn.classList.remove("show"); }
-    else { appEl.classList.add("explain"); }
-  }
-  function remember() {
-    try { localStorage.setItem(STORE, JSON.stringify({ mode: sim.mode, beat: beatIndex })); } catch (e) {}
-  }
-  function recall() {
-    try { var raw = localStorage.getItem(STORE); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
-  }
   function showCaption(text) {
     captionText.textContent = text;
     captionEl.classList.add("show");
@@ -1190,7 +1070,6 @@
   }
   function startLesson() {
     sim.running = true;
-    tryBtn.classList.remove("show");
     playBtn.classList.add("pause");
     playBtn.setAttribute("aria-label", "إيقاف");
     if (paused && beatIndex >= 0 && beatIndex < beats.length) {
@@ -1202,7 +1081,6 @@
   }
   function stopLesson(finished) {
     sim.running = false;
-    if (finished) { tryBtn.classList.add("show"); remember(); }
     paused = !finished;
     playBtn.classList.remove("pause");
     playBtn.setAttribute("aria-label", "شغّل الدرس");
@@ -1217,25 +1095,6 @@
   }
   playBtn.addEventListener("click", function () {
     if (sim.running) { stopLesson(false); } else { startLesson(); }
-  });
-  tryBtn.addEventListener("click", function () {
-    setMode("try");
-    remember();
-    showCaption("جرّب بنفسك: حرّك المية والضوء، وشوف الجدول بيتملى");
-  });
-  replayBtn.addEventListener("click", function () {
-    stopLesson(false);
-    setMode("explain");
-    for (var i = 0; i < starsEl.children.length; i++) { starsEl.children[i].classList.add("off"); }
-    startLesson();
-  });
-  exitBtn.addEventListener("click", function () {
-    try { window.close(); } catch (e) {}
-    setTimeout(function () { byeEl.classList.add("show"); }, 150);
-  });
-  document.getElementById("byeClose").addEventListener("click", function () {
-    try { window.close(); } catch (e) {}
-    byeEl.classList.add("show");
   });
 
   /* ---------- 13. still poses for screenshots ---------- */
@@ -1277,10 +1136,6 @@
         if (b >= 7) { fillStar(0); fillStar(1); fillStar(2); }
       }
       frozen = true;
-    } else if (p === "table") {
-      setMode("try");
-      seen = { wl: true, dl: true };
-      setWater(0.08, true); setLight(1); sim.moisture = 0.08; fastForward(12);
     } else if (p === "explore") {
       var q = params();
       var w = (q.water !== undefined) ? parseInt(q.water, 10) / 100 : sim.water;
@@ -1298,13 +1153,6 @@
   fit();
   setSliderFill(sim.water);
   setLightFill(sim.light);
-  var q0 = params();
-  if (q0.mode === "try") { setMode("try"); }
-  else if (q0.pose) { setMode(q0.pose === "table" ? "try" : "explain"); }
-  else {
-    var saved = recall();
-    setMode(saved && saved.mode === "try" ? "try" : "explain");
-  }
   buildBackground();
   applyPose(params().pose);
   window.requestAnimationFrame(frame);
