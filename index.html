@@ -15,9 +15,10 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
+html{background:#050F16}
 body{
-  background:radial-gradient(120% 80% at 50% 0%,var(--c-bg-1) 0%,#07161F 58%,var(--c-bg-0) 100%);
-  background-attachment:fixed;
+  background:radial-gradient(120% 80% at 50% 0%,var(--c-bg-1) 0%,#07161F 58%,var(--c-bg-0) 100%) no-repeat;
+  background-size:100% 900px;
   color:var(--c-ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;
   -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;
   padding:10px 12px 34px;max-width:720px;margin:0 auto;
@@ -51,15 +52,25 @@ body{
 .sec .ln{flex:1;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.16),transparent)}
 
 .ch{margin-top:10px;background:linear-gradient(180deg,rgba(14,42,58,.92),rgba(10,33,48,.97));
-  border:1px solid var(--c-line);border-radius:var(--r-lg);padding:11px 11px 12px;
-  box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.07)}
-.ch-h{display:flex;align-items:center;gap:10px;padding:2px 4px 10px}
+  border:1px solid var(--c-line);border-radius:var(--r-lg);padding:4px 11px 6px;
+  box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .2s,box-shadow .2s}
+.ch.open{border-color:rgba(242,199,92,.45);box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.10),0 0 0 1px rgba(242,199,92,.18)}
+.ch-h{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:6px 2px;
+  background:none;border:0;color:inherit;font-family:inherit;cursor:pointer;text-align:right;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ch-h:active{opacity:.9}
 .ch-h .num{width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;
   background:linear-gradient(180deg,var(--c-brass-3),var(--c-brass-2));color:var(--c-brass-ink);
   font-size:17px;font-weight:900;box-shadow:0 6px 16px rgba(242,199,92,.28),inset 0 1px 0 rgba(255,255,255,.7)}
-.ch-h .nm{font-size:16px;font-weight:800;line-height:1.2}
-.ch-h .sub{font-size:11.5px;font-weight:700;color:var(--c-muted);margin-top:2px}
-
+.ch-h .hx{flex:1;min-width:0}
+.ch-h .nm{display:block;font-size:16px;font-weight:800;line-height:1.2}
+.ch-h .sub{display:block;font-size:11.5px;font-weight:700;color:var(--c-muted);margin-top:2px}
+.ch-h .chev{width:28px;height:28px;flex:0 0 auto;display:grid;place-items:center;border-radius:50%;
+  background:rgba(255,255,255,.09);border:1px solid var(--c-line);color:#C7DBE0;font-size:11px;
+  transition:transform .25s cubic-bezier(.2,.9,.25,1.15),background .2s}
+.ch.open .chev{transform:rotate(180deg);background:rgba(242,199,92,.22);color:#FFE9B4}
+.ch-b{display:none;padding:2px 0 6px}
+.ch.open .ch-b{display:block}
 .ls{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;
   min-height:64px;padding:9px 11px;margin-top:8px;border-radius:var(--r-md);
   background:rgba(255,255,255,.05);border:1px solid var(--c-line);
@@ -77,6 +88,7 @@ body{
   font-size:13px;font-weight:900;box-shadow:0 6px 16px rgba(242,199,92,.30),inset 0 1px 0 rgba(255,255,255,.65);
   white-space:nowrap}
 .ls .go .ar{font-size:14px;transform:translateY(0)}
+.ls.solo{margin-top:10px}
 .ls.soon{opacity:.52;pointer-events:none;background:rgba(255,255,255,.03)}
 .ls.soon .badge{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#C7D6DA}
 .ls.soon .go{background:transparent;border:1px dashed rgba(255,255,255,.35);color:#C7D6DA;
@@ -86,6 +98,8 @@ body{
 .ls .st.seen{background:rgba(79,195,199,.18);border:1px solid rgba(79,195,199,.55);color:#BDF1F2}
 .ls .st.done{background:rgba(242,199,92,.20);border:1px solid rgba(242,199,92,.65);color:#FFE9B4}
 
+.cnt{font-size:11.5px;font-weight:800;color:#8FA8AF;white-space:nowrap}
+.soon-note{font-size:13px;font-weight:700;color:#8FA8AF;padding:10px 6px 6px}
 .foot{margin-top:16px;text-align:center;font-size:11.5px;font-weight:700;color:#7E969D}
 @media (min-width:600px){
   .hero img{height:210px}
@@ -108,48 +122,60 @@ body{
   </div>
 </section>
 
-<div class="sec"><b>الفهرس</b><span class="ln"></span></div>
-
-<article class="ch">
-  <div class="ch-h"><span class="num">٩</span><div><div class="nm">القمر والنجوم</div><div class="sub">٣ دروس</div></div></div>
-  <a class="ls" href="lesson09a.html" data-l="09a">
-    <span class="badge">٩أ</span>
-    <span class="t">كيف يبدو القمر؟<i>حرّك القمر على التراك وشوف شكله بيتغيّر</i></span>
-    <span class="go">افتح <span class="ar">←</span></span>
-  </a>
-  <a class="ls" href="lesson09b.html" data-l="09b">
-    <span class="badge">٩ب</span>
-    <span class="t">الكوكبات النجمية<i>وصّل النجوم بإيدك واعمل الكوكبات</i></span>
-    <span class="go">افتح <span class="ar">←</span></span>
-  </a>
-  <div class="ls soon">
-    <span class="badge">٩ج</span>
-    <span class="t">كيف تبدو النجوم؟<i>لسه بيتعمل</i></span>
-    <span class="go">قريبًا</span>
-  </div>
-</article>
-
-<article class="ch">
-  <div class="ch-h"><span class="num">١٠</span><div><div class="nm">المغناطيس</div><div class="sub">بيتبني بعد الفصل ٩</div></div></div>
-  <div class="ls soon">
-    <span class="badge">١٠أ</span>
-    <span class="t">الأجسام اللي تنجذب إلى المغناطيس<i>لسه بيتعمل</i></span>
-    <span class="go">قريبًا</span>
-  </div>
-</article>
-
-<article class="ch">
-  <div class="ch-h"><span class="num">١١</span><div><div class="nm">الفصل ١١</div><div class="sub">النسخة القديمة متاحة</div></div></div>
-  <a class="ls" href="lesson11.html" data-l="11">
-    <span class="badge">١١أ</span>
-    <span class="t">لنضيء المصباح<i>وصّل الأسلاك وظبّط المفتاح</i></span>
-    <span class="go">افتح <span class="ar">←</span></span>
-  </a>
-</article>
+<div class="sec"><b>الفهرس</b><span class="ln"></span><span class="cnt">٧ فصول · ٢٠ درس</span></div>
+<div id="chs"></div>
 
 <div class="foot">دوس على أي درس جاهز يفتح لوحده — و«خروج» جوّه الدرس بيرجّعك هنا</div>
 
 <script>
+var CHAPTERS = [
+  {n:"٩", name:"القمر والنجوم", count:3, lessons:[
+    {b:"٩أ", t:"كيف يبدو القمر؟", s:"حرّك القمر على التراك وشوف شكله بيتغيّر", href:"lesson09a.html", id:"09a"},
+    {b:"٩ب", t:"الكوكبات النجمية", s:"وصّل النجوم بإيدك واعمل الكوكبات", href:"lesson09b.html", id:"09b"},
+    {b:"٩ج", t:"كيف تبدو النجوم؟", s:"لسه بيتعمل"}
+  ]},
+  {n:"١٠", name:"خصائص المغناطيس", count:3},
+  {n:"١١", name:"الدوائر الكهربية", count:2, lessons:[
+    {b:"١١أ", t:"لنضيء المصباح", s:"وصّل الأسلاك وظبّط المفتاح", href:"lesson11.html", id:"11"},
+    {b:"١١ب", t:"الدرس التاني", s:"لسه بيتعمل"}
+  ]},
+  {n:"١٢", name:"وظائف التيار الكهربي", count:3},
+  {n:"١٣", name:"الأجسام والكتلة", count:2},
+  {n:"١٤", name:"الهواء والماء", count:4},
+  {n:"١٥", name:"درجة الحرارة والحجم", count:3}
+];
+function arNum(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+var box = document.getElementById("chs");
+CHAPTERS.forEach(function(c){
+  var card = el("article","ch");
+  var head = el("button","ch-h", '<span class="num">'+c.n+'</span>'
+    + '<span class="hx"><span class="nm">'+c.name+'</span><span class="sub">'+arNum(c.count)+' دروس</span></span>'
+    + '<span class="chev">▼</span>');
+  head.type = "button";
+  head.setAttribute("aria-expanded","false");
+  var body = el("div","ch-b");
+  if (c.lessons && c.lessons.length){
+    c.lessons.forEach(function(L){
+      var soon = !L.href;
+      var row = el(soon ? "div" : "a", "ls" + (soon ? " soon" : ""));
+      if (!soon){ row.href = L.href; row.setAttribute("data-l", L.id); }
+      row.innerHTML = '<span class="badge">'+L.b+'</span><span class="t">'+L.t+'<i>'+L.s+'</i></span>'
+        + '<span class="go">'+(soon ? 'قريبًا' : 'افتح <span class="ar">←</span>')+'</span>';
+      body.appendChild(row);
+    });
+  } else {
+    var note = el("div","soon-note","لسه بيتعمل — فيه "+arNum(c.count)+" دروس");
+    body.appendChild(note);
+  }
+  head.addEventListener("click", function(){
+    var wasOpen = card.classList.contains("open");
+    var openCards = document.querySelectorAll(".ch.open");
+    for (var i=0;i<openCards.length;i++){ openCards[i].classList.remove("open"); openCards[i].querySelector(".ch-h").setAttribute("aria-expanded","false"); }
+    if (!wasOpen){ card.classList.add("open"); head.setAttribute("aria-expanded","true"); }
+  });
+  card.appendChild(head); card.appendChild(body); box.appendChild(card);
+});
 (function(){
   var rows = document.querySelectorAll('.ls[data-l]');
   for (var i=0;i<rows.length;i++){
