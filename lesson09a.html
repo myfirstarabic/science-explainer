@@ -387,9 +387,10 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
   function place(force) {
     var R = geo.R, w = geo.w, h = geo.h;
     var tx = pos.live ? pos.x : arcX(), ty = pos.live ? pos.y : arcY();
-    tx = clamp(tx, R + 2, w - R - 2); ty = clamp(ty, R + 2, h - R - 2);
+    var pad = R * 1.18 + 2;                 /* the dashed ring sits 14% outside the disc */
+    tx = clamp(tx, pad, w - pad); ty = clamp(ty, pad, h - pad);
     geo.mx = tx; geo.my = ty;
-    var sh = litAt(cur.d), dir = cur.d > MIRROR + 0.5 ? -1 : 1;
+    var sh = litAt(cur.d), dir = cur.d > MIRROR + 0.5 ? 1 : -1;   /* waxing: lit on the right (book p11) */
     var key = Math.round(tx) + "," + Math.round(ty) + "," + Math.round(sh * 100) + "," + dir;
     if (!force && key === lastKey) return;
     lastKey = key;
