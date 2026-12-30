@@ -294,7 +294,7 @@ button{font-family:inherit;cursor:pointer;border:0}
   }
 
   function drawBigStar(){
-    var x = tx(215), y = ty(255);
+    var x = tx(150), y = ty(392);
     var r = Math.max(20, MAG_R[sim.mag] * L.s * 4.2);
     glow(x, y, r, MAG_A[sim.mag], COL_RGB[sim.col]);
     if (sim.mode === "play" || sim.beat >= 1) {
@@ -311,8 +311,8 @@ button{font-family:inherit;cursor:pointer;border:0}
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(240,210,142,.95)";
       ctx.font = "bold " + F() + "px Tahoma, Arial";
-      var lx = Math.min(Math.max(x, 78), L.cw - 78);
-      ctx.fillText("نجم من القدر " + MAG_NAME[sim.mag] + " + " + COL_NAME[sim.col], lx, y - r - 12);
+      var lx = Math.min(Math.max(x, 82), L.cw - 82);
+      ctx.fillText("نجم من القدر " + MAG_NAME[sim.mag] + " + " + COL_NAME[sim.col], lx, y + r + 18);
       ctx.restore();
     }
   }

@@ -297,10 +297,10 @@ button{font-family:inherit;cursor:pointer;border:0}
     for (var i = 0; i < CONST.length; i++) {
       var c = CONST[i], on = (i === sim.con);
       ctx.fillStyle = on ? "rgba(240,210,142,1)" : "rgba(214,228,233,.75)";
-      var xs = 0, ys = 0;
-      for (var j = 0; j < c.stars.length; j++) { xs += c.stars[j][0]; ys += c.stars[j][1]; }
-      xs /= c.stars.length; ys /= c.stars.length;
-      ctx.fillText(c.name, tx(xs), ty(ys) + (on ? -78 * L.s : 74 * L.s));
+      var xs = 0, ys = -1e9;
+      for (var j = 0; j < c.stars.length; j++) { xs += c.stars[j][0]; if (c.stars[j][1] > ys) ys = c.stars[j][1]; }
+      xs /= c.stars.length;
+      ctx.fillText(c.name, tx(xs), ty(ys) + (on ? 34 : 24));
     }
     ctx.restore();
   }
