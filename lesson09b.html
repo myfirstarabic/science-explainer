@@ -314,6 +314,9 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
   var lerp = function (a, b, k) { return a + (b - a) * k; };
   var app = $("app");
 
+  /* the homepage reads these to show «اتفتح» / «خلصت» on each lesson */
+  try { localStorage.setItem("sci-" + (D.id || "") + "-seen", "1"); } catch (e) {}
+
   /* ---------- header ---------- */
   var hdr = el("header", "hdr");
   var iconHtml = D.icon_asset && A[D.icon_asset]
@@ -330,7 +333,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
   /* ---------- scene (DOM layers) ---------- */
   var sceneCfg = D.scene || {};
   var IS_STARS = sceneCfg.type === "stars";
-  var STAR = { el: {}, b: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
+  var STAR = { el: {}, b: {}, b0: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
   /* a slim 3D minaret: plinth, tapering shaft with a moonlight rim, balcony, lantern on top */
   var MINARET_SVG = '<svg class="lmsvg" viewBox="0 0 44 88" aria-hidden="true">'
     + '<defs>'
@@ -1008,9 +1011,48 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     var g = STAR.groups[i]; if (!g) return;
     STAR.last = g;
     g._active = 1; fillCell(i, 0);
+    var tok = g._tok = (g._tok || 0) + 1;                 /* a second tap cancels the lines still on their way */
     (g.edges || []).forEach(function (e, n) {
-      setTimeout(function () { connect(e[0], e[1]); }, 160 * n);
+      setTimeout(function () { if (g._tok !== tok) return; connect(e[0], e[1]); }, 160 * n);
     });
+  }
+  function groupLinesOn(g) {
+    var k = 0;
+    (g.edges || []).forEach(function (e) { var key = ekey(e[0], e[1]); if (STAR.lines[key] && STAR.lines[key].classList.contains("on")) k++; });
+    return k;
+  }
+  function clearCells(ri) {
+    Object.keys(st.cells).forEach(function (k) { if (k.indexOf(ri + "_") === 0) delete st.cells[k]; });
+  }
+  /* a tap on a name connects it; the next tap on the same name takes it back to a dark sky */
+  function disconnectGroup(i) {
+    var g = STAR.groups[i]; if (!g || !groupLinesOn(g)) return false;
+    g._tok = (g._tok || 0) + 1;
+    (g.edges || []).forEach(function (e) { var k = ekey(e[0], e[1]); if (STAR.lines[k]) STAR.lines[k].classList.remove("on"); });
+    g._active = 0; g._done = 0;
+    if (g._el) g._el.classList.remove("on");
+    if (STAR.chips[g.name]) STAR.chips[g.name].classList.remove("done");
+    clearCells(i);
+    (g.stars || []).forEach(function (id) {
+      var still = false;
+      STAR.groups.forEach(function (gg) {
+        (gg.edges || []).forEach(function (e) {
+          if (e[0] !== id && e[1] !== id) return;
+          var k = ekey(e[0], e[1]);
+          if (STAR.lines[k] && STAR.lines[k].classList.contains("on")) still = true;
+        });
+      });
+      if (!still && STAR.el[id]) { STAR.b[id] = STAR.b0[id]; paintStar(id); }
+    });
+    if (/أوريون/.test(g.name)) beltGuide(false);
+    if (STAR.last === g) STAR.last = null;
+    paintLine();
+    return true;
+  }
+  function toggleGroup(i) {
+    var g = STAR.groups[i]; if (!g) return;
+    if (groupLinesOn(g)) { disconnectGroup(i); return; }
+    autoConnect(i);
   }
   function focusGroup(name) {
     for (var i = 0; i < STAR.groups.length; i++) {
@@ -1127,7 +1169,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
       var d = el("div", "star" + (s.spark ? " spark" : (s.big ? " big" : "")));
       d.style.left = (s.x * 100) + "%"; d.style.top = (s.y * 100) + "%";
       d.dataset.id = s.id; scene.appendChild(d); STAR.el[s.id] = d;
-      STAR.b[s.id] = (s.spark || s.big) ? 0.85 : 0.4; paintStar(s.id);
+      STAR.b[s.id] = (s.spark || s.big) ? 0.85 : 0.4; STAR.b0[s.id] = STAR.b[s.id]; paintStar(s.id);
     });
     STAR.groups.forEach(function (g) {
       var n = el("div", "gname", g.name), p = g.label || { x: 0.5, y: 0.12 };
@@ -1138,7 +1180,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     if (sceneCfg.names_list === false || DRIFT) list.style.display = "none";
     STAR.groups.forEach(function (g, i) {
       var c = el("button", "chip", g.name);
-      c.addEventListener("click", function (ev) { ev.stopPropagation(); if (nt.active) return; autoConnect(i); });
+      c.addEventListener("click", function (ev) { ev.stopPropagation(); if (nt.active) return; toggleGroup(i); });
       list.appendChild(c); STAR.chips[g.name] = c;
     });
     app.appendChild(list);
@@ -1331,16 +1373,24 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     var ag = document.getElementById("qAgain");
     if (ag) ag.addEventListener("click", function () { items = qWrong.slice(); qWrong = []; qScore = 0; qAt = 0; renderQ(); });
     document.getElementById("qDone").addEventListener("click", function () {
-      hideQuiz(); try { localStorage.setItem("sci-" + (D.id || "") + "-quiz", String(qScore)); } catch (e) {}
+      hideQuiz(); try { localStorage.setItem("sci-" + (D.id || "") + "-quiz", String(qScore)); localStorage.setItem("sci-" + (D.id || "") + "-done", "1"); } catch (e) {}
     });
   }
 
   /* ---------- exit ---------- */
-  exit.addEventListener("click", function () {
-    stopAll(); wakeOff(); var closed = false;
-    try { window.close(); closed = window.closed; } catch (e) {}
-    if (!closed) bye.classList.add("show");
-  });
+  /* «خروج» goes back to the program homepage. A lesson saved on its own (file://) has no homepage
+     next to it, so there it still tries to close the tab and otherwise shows the goodbye screen. */
+  function goHome() {
+    stopAll(); wakeOff();
+    if (location.protocol === "file:") {
+      var closed = false;
+      try { window.close(); closed = window.closed; } catch (e) {}
+      if (!closed) bye.classList.add("show");
+      return;
+    }
+    location.href = "index.html";
+  }
+  exit.addEventListener("click", goHome);
   byeClose.addEventListener("click", function () { try { window.close(); } catch (e) {} bye.classList.remove("show"); });
   byeAgain.addEventListener("click", function () { bye.classList.remove("show"); startNarration(); });
 
