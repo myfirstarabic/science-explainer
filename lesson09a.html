@@ -420,12 +420,6 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
       cur.t += (want.t - cur.t) * k;
       if (Math.abs(want.d - cur.d) < 0.0015) cur.d = want.d;
       if (Math.abs(want.t - cur.t) < 0.0015) cur.t = want.t;
-      if (pos.live) {
-        var ks = 1 - Math.exp(-dt / 0.13);
-        var ax = arcX(), ay = arcY();
-        pos.x += (ax - pos.x) * ks; pos.y += (ay - pos.y) * ks;
-        if (Math.abs(ax - pos.x) < 0.7 && Math.abs(ay - pos.y) < 0.7) pos.live = false;
-      }
     }
     place(false); setWhen();
     if (pendingWord && !word.classList.contains("show")) { word.textContent = pendingWord; wordShown = pendingWord; pendingWord = null; word.classList.add("show"); }
@@ -497,7 +491,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
   function ptOf(ev) { var r = scene.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
   function onDown(ev) {
     if (ev.button != null && ev.button !== 0) return;
-    if (nt.active) endNarration();
+    if (nt.active || st.mode !== "play") endNarration();
     var p = ptOf(ev);
     var inside = Math.hypot(p.x - geo.mx, p.y - geo.my) < geo.R * 1.6;
     drag.on = true; drag.free = inside; drag.moved = false;
@@ -532,7 +526,10 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
       else setTime(nearestTime(cur.t) + 1 > N - 1 ? 0 : nearestTime(cur.t) + 1);
       hint.classList.remove("show");
     }
-    if (!wasFree) pos.live = false;
+    if (moved) {                       /* keep the moon where the finger left it */
+      setDate(dayNow(cur.d), true); setTime(nearestTime(cur.t), true);
+      pos.live = wasFree;
+    } else if (!wasFree) pos.live = false;
     lastKey = ""; place(true);
   }
   scene.addEventListener("pointerdown", onDown);
