@@ -388,15 +388,17 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .dm{position:absolute;transform:translate(-50%,-50%);
   transition:left .9s cubic-bezier(.2,.8,.2,1),top .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1),opacity .45s ease}
 .dm img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
-.dmfish.b{opacity:.45}
-.dmhook.at{left:44%!important;top:42%!important}
-.dmfish.up{left:44%!important;top:22%!important}
-.dmnail.cu img{filter:drop-shadow(0 6px 12px rgba(0,0,0,.45)) sepia(1) saturate(2.6) hue-rotate(-18deg) brightness(1.05)}
-.dmnail.tilt{transform:translate(-50%,-50%) rotate(30deg)}
-.dmnail.fly{left:52%!important;top:72%!important;transform:translate(-50%,-50%) rotate(20deg)}
-.dmmag.near{left:56%!important;top:48%!important}
-.dmmag.up{top:66%!important}
-.dmbox.fly{left:52%!important;top:72%!important;transform:translate(-50%,-50%) scale(.82)}
+.dmfish.b{opacity:0;transition:opacity .5s ease,left .9s cubic-bezier(.2,.8,.2,1),top .9s cubic-bezier(.2,.8,.2,1)}
+.dmset.on .dmfish.b.show{opacity:1}
+.dmhook.at{left:50%!important;top:38%!important}
+.dmfish.up{left:34%!important;top:52%!important}
+.dmnail.cu img{filter:drop-shadow(0 6px 12px rgba(0,0,0,.45)) sepia(1) saturate(4.2) hue-rotate(-26deg) brightness(1.18)}
+.dmnail.tilt{transform:translate(-50%,-50%) rotate(26deg)}
+.dmnail.fly{left:26%!important;top:52%!important;transform:translate(-50%,-50%) rotate(-16deg)}
+.dmmag.near{left:54%!important;top:48%!important}
+.dmmag.up{left:26%!important;top:74%!important}
+.dmmag.bup{left:68%!important;top:78%!important}
+.dmbox.fly{left:68%!important;top:56%!important;transform:translate(-50%,-50%) scale(.92)}
 .dmthread{position:absolute;left:30%;top:16%;width:2px;height:26%;transform:translateX(-50%);
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.55))}
 .scene.mag.demo .mgobj,.scene.mag.demo .mgmagnet{opacity:0;pointer-events:none;transition:opacity .3s}
@@ -516,7 +518,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     + '</svg>';
   var DRIFT = sceneCfg.drift || null, driftT = 0, driftTarget = 0;
   var scene = el("div", "scene"); scene.id = "scene";
-  var sky = el("img", "sky"); sky.src = A[sceneCfg.background] || ""; sky.alt = ""; scene.appendChild(sky);
+  if (sceneCfg.background) { var sky = el("img", "sky"); sky.src = A[sceneCfg.background] || ""; sky.alt = ""; scene.appendChild(sky); }
 
   var moonWrap = NO_MOON ? null : el("div", "moon"); if (moonWrap) moonWrap.id = "moon";
   if (!NO_MOON) {
@@ -1814,27 +1816,27 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     var box = el("div", "dmstage"); scene.appendChild(box); DEMO.box = box;
     /* the fishing game */
     var g1 = el("div", "dmset"); box.appendChild(g1);
-    DEMO.sp.fishA = demoEl("dmfish", "fish.png", 0.40, 0.52, 96); g1.appendChild(DEMO.sp.fishA);
-    DEMO.sp.hook = demoEl("dmhook", "hook.png", 0.82, 0.16, 118); g1.appendChild(DEMO.sp.hook);
-    DEMO.sp.fishB = demoEl("dmfish b", "fish.png", 0.40, 0.52, 96); g1.appendChild(DEMO.sp.fishB);
+    DEMO.sp.fishA = demoEl("dmfish", "fish.png", 0.30, 0.56, 92); g1.appendChild(DEMO.sp.fishA);
+    DEMO.sp.hook = demoEl("dmhook", "hook.png", 0.86, 0.10, 112); g1.appendChild(DEMO.sp.hook);
+    DEMO.sp.fishB = demoEl("dmfish b", "fish.png", 0.74, 0.58, 92); g1.appendChild(DEMO.sp.fishB);
     DEMO.sp.g1 = g1;
     /* a nail hanging from a thread */
     var g2 = el("div", "dmset"); box.appendChild(g2);
     var th = el("div", "dmthread"); g2.appendChild(th); DEMO.sp.thread = th;
-    DEMO.sp.nailT = demoEl("dmnail", "nail.png", 0.30, 0.46, 62); g2.appendChild(DEMO.sp.nailT);
-    DEMO.sp.magT = demoEl("dmmag", "magnet.png", 0.80, 0.55, 74); g2.appendChild(DEMO.sp.magT);
+    DEMO.sp.nailT = demoEl("dmnail", "nail.png", 0.28, 0.46, 62); g2.appendChild(DEMO.sp.nailT);
+    DEMO.sp.magT = demoEl("dmmag", "magnet.png", 0.88, 0.72, 70); g2.appendChild(DEMO.sp.magT);
     DEMO.sp.g2 = g2;
     /* iron nail and copper nail */
     var g3 = el("div", "dmset"); box.appendChild(g3);
-    DEMO.sp.nailFe = demoEl("dmnail", "nail.png", 0.34, 0.52, 62); g3.appendChild(DEMO.sp.nailFe);
-    DEMO.sp.nailCu = demoEl("dmnail cu", "nail.png", 0.64, 0.52, 62); g3.appendChild(DEMO.sp.nailCu);
-    DEMO.sp.magN = demoEl("dmmag", "magnet.png", 0.50, 0.86, 74); g3.appendChild(DEMO.sp.magN);
+    DEMO.sp.nailFe = demoEl("dmnail", "nail.png", 0.26, 0.26, 62); g3.appendChild(DEMO.sp.nailFe);
+    DEMO.sp.nailCu = demoEl("dmnail cu", "nail.png", 0.74, 0.26, 62); g3.appendChild(DEMO.sp.nailCu);
+    DEMO.sp.magN = demoEl("dmmag", "magnet.png", 0.50, 0.92, 70); g3.appendChild(DEMO.sp.magN);
     DEMO.sp.g3 = g3;
     /* two identical boxes */
     var g4 = el("div", "dmset"); box.appendChild(g4);
-    DEMO.sp.boxA = demoEl("dmbox", "box.png", 0.34, 0.50, 96); g4.appendChild(DEMO.sp.boxA);
-    DEMO.sp.boxB = demoEl("dmbox", "box.png", 0.64, 0.50, 96); g4.appendChild(DEMO.sp.boxB);
-    DEMO.sp.magB = demoEl("dmmag", "magnet.png", 0.50, 0.86, 74); g4.appendChild(DEMO.sp.magB);
+    DEMO.sp.boxA = demoEl("dmbox", "box.png", 0.28, 0.52, 96); g4.appendChild(DEMO.sp.boxA);
+    DEMO.sp.boxB = demoEl("dmbox", "box.png", 0.68, 0.52, 96); g4.appendChild(DEMO.sp.boxB);
+    DEMO.sp.magB = demoEl("dmmag", "magnet.png", 0.50, 0.92, 70); g4.appendChild(DEMO.sp.magB);
     DEMO.sp.g4 = g4;
     demoPick(null);
   }
@@ -1846,7 +1848,7 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     if (name === "nails") DEMO.sp.g3.classList.add("on");
     if (name === "boxes") DEMO.sp.g4.classList.add("on");
     scene.classList.toggle("demo", !!name);
-    if (DEMO.sp.fishB) DEMO.sp.fishB.classList.remove("up");
+    if (DEMO.sp.fishB) DEMO.sp.fishB.classList.remove("show");
     if (DEMO.sp.fishA) DEMO.sp.fishA.classList.remove("up");
     if (DEMO.sp.hook) DEMO.sp.hook.classList.remove("at");
     if (DEMO.sp.nailT) DEMO.sp.nailT.classList.remove("tilt");
@@ -1854,20 +1856,20 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     if (DEMO.sp.nailFe) DEMO.sp.nailFe.classList.remove("fly");
     if (DEMO.sp.magN) DEMO.sp.magN.classList.remove("up");
     if (DEMO.sp.boxB) DEMO.sp.boxB.classList.remove("fly");
-    if (DEMO.sp.magB) DEMO.sp.magB.classList.remove("up");
+    if (DEMO.sp.magB) DEMO.sp.magB.classList.remove("bup");
   }
   function demoSet(d) {
     if (!d) return;
     if (d.show !== undefined) demoPick(d.show);
     if (d.hook) DEMO.sp.hook.classList.add("at");
     if (d.caught) DEMO.sp.fishA.classList.add("up");
-    if (d.plastic) DEMO.sp.fishB.classList.add("up");
+    if (d.plastic) DEMO.sp.fishB.classList.add("show");
     if (d.magNear) DEMO.sp.magT.classList.add("near");
     if (d.tilt) DEMO.sp.nailT.classList.add("tilt");
     if (d.iron) DEMO.sp.nailFe.classList.add("fly");
     if (d.magnetUp) DEMO.sp.magN.classList.add("up");
     if (d.boxUp) DEMO.sp.boxB.classList.add("fly");
-    if (d.magBoxUp) DEMO.sp.magB.classList.add("up");
+    if (d.magBoxUp) DEMO.sp.magB.classList.add("bup");
   }
 
   function groupOf(id) {
