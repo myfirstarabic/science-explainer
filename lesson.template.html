@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>__TITLE__</title>
+<style>
+__CSS__
+#boot{position:fixed;inset:0;z-index:9999;background:#0b1418;display:flex;align-items:center;justify-content:center;
+  transition:opacity .45s ease}
+#boot.off{opacity:0;pointer-events:none}
+.bootin{width:min(76vw,300px);text-align:center}
+.bootttl{color:#EAF6FF;font-size:19px;font-weight:900;margin-bottom:14px;letter-spacing:.2px}
+.bootbar{height:10px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.bootbar i{display:block;height:100%;width:6%;border-radius:99px;background:linear-gradient(90deg,#F2C75C,#FFE9AE);transition:width .3s ease}
+.bootpct{color:#9FB6BE;font-size:14px;font-weight:800;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="boot"><div class="bootin"><div class="bootttl">بنجهّز الدرس</div><div class="bootbar"><i id="bootfill"></i></div><div class="bootpct" id="bootpct">٠٪</div></div></div>
+<div class="app" id="app"></div>
+<script>
+window.LESSON_DATA = __DATA__;
+window.LESSON_UI = __UI__;
+window.ASSETS = __ASSETS__;
+window.AUDIO = [__AUDIO__];
+</script>
+<script>
+__JS__
+</script>
+</body>
+</html>
