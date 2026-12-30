@@ -181,8 +181,8 @@ button{font-family:inherit;cursor:pointer;border:0}
       lines:[[0,1],[0,2],[2,4],[0,3],[3,6],[0,5]],
       belt:[], key:0 },
     { name:"الميزان", kind:"أداة", fig:"fig2", fw:220, fh:260, fx:400, fy:400,
-      stars:[[470,455],[540,500],[450,530],[560,540],[420,500]],
-      lines:[[0,1],[0,2],[1,3],[2,4]],
+      stars:[[425,468],[500,440],[575,468],[440,528],[560,528]],
+      lines:[[0,1],[1,2],[0,3],[2,4]],
       belt:[], key:0 }
   ];
   var SIRIUS = [300,300];
@@ -220,22 +220,22 @@ button{font-family:inherit;cursor:pointer;border:0}
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
   }
 
-  function drawConst(c, i, active, alpha){
+  function drawConst(c, i, active, showShape){
     var stars = c.stars;
-    // faint figure silhouette behind
+    // faint figure silhouette: ONLY when the imaginary lines are shown
     var im = imgs[c.fig];
-    if (im && im.width) {
+    if (showShape && im && im.width) {
       var fw = c.fw * L.s, fh = c.fh * L.s;
       ctx.save();
-      ctx.globalAlpha = active ? 0.34 * alpha : 0.12 * alpha;
+      ctx.globalAlpha = active ? 0.36 : 0.14;
       ctx.drawImage(im, tx(c.fx), ty(c.fy), fw, fh);
       ctx.restore();
     }
     // imaginary lines
-    if (sim.lines === 1 || sim.showAll === false) {
+    if (showShape) {
       ctx.save();
-      ctx.strokeStyle = active ? "rgba(240,210,142," + (0.85 * alpha) + ")" : "rgba(216,174,95," + (0.3 * alpha) + ")";
-      ctx.lineWidth = Math.max(1.4, (active ? 2.6 : 1.8) * L.s);
+      ctx.strokeStyle = active ? "rgba(240,210,142,.95)" : "rgba(216,174,95,.28)";
+      ctx.lineWidth = Math.max(1.4, (active ? 2.8 : 1.6) * L.s);
       ctx.lineJoin = "round";
       for (var k = 0; k < c.lines.length; k++) {
         var a = stars[c.lines[k][0]], b = stars[c.lines[k][1]];
@@ -243,18 +243,19 @@ button{font-family:inherit;cursor:pointer;border:0}
       }
       ctx.restore();
     }
-    // stars
+    // stars: the selected constellation is clearly brighter
     for (var j = 0; j < stars.length; j++) {
-      var s = stars[j];
+      var st = stars[j];
       var isKey = c.belt.indexOf(j) >= 0;
-      var bright = active ? (isKey ? 1 : 0.82) : 0.42;
-      var r = (isKey ? 5.2 : 3.6) * L.s * (active ? 1 : 0.85);
-      starGlow(tx(s[0]), ty(s[1]), Math.max(2, r), bright * alpha, active ? "255,240,205" : "225,235,245");
+      if (active && showShape) {
+        starGlow(tx(st[0]), ty(st[1]), Math.max(2.4, (isKey ? 5.4 : 3.8) * L.s), isKey ? 1 : 0.85, "255,240,205");
+      } else {
+        starGlow(tx(st[0]), ty(st[1]), Math.max(1.6, 2.4 * L.s), 0.34, "215,228,240");
+      }
     }
   }
 
   function drawBeltExtension(alpha){
-    if (sim.con !== 0) return;
     var c = CONST[0];
     var a = c.stars[c.belt[0]], b = c.stars[c.belt[2]];
     var dx = b[0] - a[0], dy = b[1] - a[1];
@@ -262,11 +263,23 @@ button{font-family:inherit;cursor:pointer;border:0}
     var t = ((SIRIUS[0] - a[0]) * dx + (SIRIUS[1] - a[1]) * dy) / (len * len);
     var ex = a[0] + dx * t, ey = a[1] + dy * t;
     ctx.save();
-    ctx.globalAlpha = 0.9 * alpha;
-    ctx.strokeStyle = "rgba(243,201,92,.9)";
-    ctx.lineWidth = Math.max(1.4, 2.2 * L.s);
-    ctx.setLineDash([7 * L.s, 6 * L.s]);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(243,201,92,.95)";
+    ctx.lineWidth = Math.max(1.6, 2.4 * L.s);
+    ctx.setLineDash([8 * L.s, 7 * L.s]);
     ctx.beginPath(); ctx.moveTo(tx(b[0]), ty(b[1])); ctx.lineTo(tx(ex), ty(ey)); ctx.stroke();
+    ctx.restore();
+    // Sirius: ring + label
+    starGlow(tx(ex), ty(ey), Math.max(2.6, 6.2 * L.s), 1, "255,246,214");
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(243,201,92,.9)";
+    ctx.lineWidth = Math.max(1.2, 1.6 * L.s);
+    ctx.beginPath(); ctx.arc(tx(ex), ty(ey), Math.max(9, 16 * L.s), 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = "rgba(243,201,92,1)";
+    ctx.textAlign = "center";
+    ctx.font = "bold " + Math.round(13 * L.s) + "px Tahoma, Arial";
+    ctx.fillText("الشِّعرى اليمانية", tx(ex), ty(ey) + Math.max(26, 40 * L.s));
     ctx.restore();
   }
 
@@ -297,11 +310,13 @@ button{font-family:inherit;cursor:pointer;border:0}
     g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(3,10,15,.55)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, L.cw, L.ch);
 
+    var intro = (sim.mode === "intro" || sim.mode === "done");
     for (var i = 0; i < CONST.length; i++) {
-      var active = (i === sim.con) && sim.mode !== "intro";
-      drawConst(CONST[i], i, active || (sim.mode === "intro" && i === 0), 1);
+      var active = (i === sim.con);
+      var showShape = (sim.lines === 1) && (intro ? true : active);
+      drawConst(CONST[i], i, active && showShape, showShape);
     }
-    if (sim.beat >= 5 || sim.mode === "play") drawBeltExtension(1);
+    if (sim.con === 0 && sim.lines === 1 && (sim.mode === "play" || sim.beat >= 4)) drawBeltExtension(1);
     if (sim.beat >= 3 || sim.mode === "play") drawNames(1);
   }
 
