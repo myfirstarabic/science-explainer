@@ -534,6 +534,9 @@ window.AUDIO = ["data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEy
     if (set.night != null) { var nd = DAYS[set.night]; if (nd != null) { want.d = nd; st.d = nd; } }
     if (set.day != null) { want.d = clamp(set.day, D1, D2); st.d = want.d; }
     if (pd !== st.d || pt !== st.t) reachRange(pd, pt);
+    /* the story owns the moon: when it sets a night or an hour, the moon goes there
+       (unless the child's finger is on it right now) */
+    if (!IS_STARS && !drag.on && (set.day != null || set.night != null || set.time != null)) pos.live = false;
     if (set.word) setWord(set.word);
     if (IS_STARS) {
       if (set.connect) connect(set.connect[0], set.connect[1]);
