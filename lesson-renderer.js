@@ -64,13 +64,15 @@
   var IS_POL = sceneCfg.type === "poles";
   var IS_TEMP = sceneCfg.type === "temp";
   var IS_CIR = sceneCfg.type === "circuit";
-  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR;
+  var IS_LAMP = sceneCfg.type === "lamp";
+  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP;
   var motion = new NaturalMotionEngine();   /* كل حركة في المشاهد بتمشي من هنا */
   var DEMO = { box: null, on: null, sp: {} };
   var POL = { a: null, b: null, ax: 0.26, ay: 0.40, bx: 0.80, by: 0.40, af: false, bf: false, drag: null, label: null, chips: {}, tested: {} };
   var MAG = { el: {}, magnet: null, objs: [], tested: {}, label: null, strip: null, x: 0.5, y: 0.9, drag: null, stuck: [] };
   var STAR = { el: {}, b: {}, b0: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
   var PMET = { stage: null, sp: {}, clips: [] };
+  var LAMP = { bat: null, sw: null, sock: null, bulb: null, wires: [], broken: false, on: false, label: null, stage: null };
   var CIRC = { el: {}, objs: [], gap: { x: 0.5, y: 0.44 }, inGap: null, lamp: null, wires: [], strip: null, chips: {}, tested: {}, drag: null, label: null };
   var TMP = { magnet: null, nail: null, clip: null, label: null, strip: null, chips: {}, tested: {}, magPos: { x: 0.26, y: 0.82 }, nailPos: { x: 0.46, y: 0.50 }, clipPos: { x: 0.70, y: 0.68 }, mag: false, onNail: false, drag: null, fallT: 0 };
   /* a slim 3D minaret: plinth, tapering shaft with a moonlight rim, balcony, lantern on top */
@@ -137,6 +139,7 @@
   if (IS_POL) polesInit();
   if (IS_TEMP) tempInit();
   if (IS_CIR) circInit();
+  if (IS_LAMP) lampInit();
 
   /* ---------- the two modes: «الليلة» / «الشهر» ---------- */
   var MODES = UI.modes || {}, MC = sceneCfg.modes || {};
@@ -219,13 +222,14 @@
   }
   var resetBtn = null;
   function buildReset() {
-    if (!(IS_MAG || IS_POL || IS_TEMP || IS_CIR)) return;
+    if (!(IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP)) return;
     resetBtn = el("button", "cta ghost reset", UI.reset || "رجّع من الأول");
     resetBtn.addEventListener("click", function () {
       if (IS_MAG) magReset();
       if (IS_POL) polReset();
       if (IS_TEMP) tempReset();
       if (IS_CIR) circReset();
+      if (IS_LAMP) lampReset();
     });
     card.insertBefore(resetBtn, cta);
     resetBtn.classList.add("off");
@@ -409,6 +413,19 @@
   }
   function paintLine() {
     if (!liveLine) return;
+    if (IS_LAMP) {
+      var L1 = UI.lamp_word || "المفتاح واللمبة";
+      var L3 = LAMP.on ? (UI.lamp_on_hint || "✓ المسار كامل — اللمبة نوّرت")
+        : (LAMP.broken ? (UI.lamp_break_hint || "✗ السلك مقطوع — المسار غير مكتمل")
+                       : (UI.lamp_off_hint || "✗ المفتاح مفتوح — المسار غير مكتمل"));
+      var q1 = liveLine.querySelector(".lv-night"), q2 = liveLine.querySelector(".lv-time"), q3 = liveLine.querySelector(".lv-h");
+      if (q1 && q1.textContent !== L1) q1.textContent = L1;
+      if (q2 && q2.textContent !== "") q2.textContent = "";
+      if (q3 && q3.textContent !== L3) q3.textContent = L3;
+      Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
+      if (liveProg) liveProg.textContent = "";
+      return;
+    }
     if (IS_POL) {
       var n1p = ar(Object.keys(POL.tested).length) + " " + (UI.of_word || "من") + " ٣";
       var n2p = "";
@@ -628,6 +645,10 @@
     if (IS_CIR) {
       if (set.circ) circCase(set.circ);
       if (set.reset) circReset();
+    }
+    if (IS_LAMP) {
+      if (set.lamp) lampCase(set.lamp);
+      if (set.reset) lampReset();
     }
     if (IS_TEMP) {
       if (set.tmp) tempCase(set.tmp);
@@ -1837,6 +1858,122 @@
       tmpGo(TMP.magnet, TMP.magPos, tmpPos("touch_pos"), 260, "swimming", tmpMagnetize);
     }
     else if (TMP.mag) tmpRelease();
+  }
+
+  /* ---------- ١١أ: دائرة اللمبة — بطارية + مفتاح على قاعدة + لمبة في دواية ---------- */
+  function lampPos(k, dx, dy) {
+    var p = sceneCfg[k] || { x: dx, y: dy };
+    return p;
+  }
+  function lampWire(cls, x, y, w, h, key) {
+    var d = el("div", "lpw " + cls);
+    d.style.left = (x * 100) + "%"; d.style.top = (y * 100) + "%";
+    d.style.width = (w * 100) + "%"; d.style.height = (h * 100) + "%";
+    scene.appendChild(d); LAMP.wires.push(d);
+    if (key) LAMP[key] = d;
+    return d;
+  }
+  function lampInit() {
+    scene.classList.add("lamp");
+    scene.appendChild(el("div", "desk"));
+    var bp = lampPos("battery_pos", 0.13, 0.70);
+    var sp = lampPos("switch_pos", 0.48, 0.79);
+    var kp = lampPos("socket_pos", 0.85, 0.75);
+    var lp = lampPos("bulb_pos", 0.85, 0.552);
+    LAMP.bat = el("img", "lpbat"); LAMP.bat.src = A[sceneCfg.battery] || ""; LAMP.bat.alt = "";
+    LAMP.bat.style.left = (bp.x * 100) + "%"; LAMP.bat.style.top = (bp.y * 100) + "%";
+    scene.appendChild(LAMP.bat);
+    LAMP.sw = el("img", "lpsw"); LAMP.sw.src = A[sceneCfg.switch_open] || ""; LAMP.sw.alt = "";
+    LAMP.sw.style.left = (sp.x * 100) + "%"; LAMP.sw.style.top = (sp.y * 100) + "%";
+    scene.appendChild(LAMP.sw);
+    LAMP.sock = el("img", "lpsock"); LAMP.sock.src = A[sceneCfg.socket] || ""; LAMP.sock.alt = "";
+    LAMP.sock.style.left = (kp.x * 100) + "%"; LAMP.sock.style.top = (kp.y * 100) + "%";
+    scene.appendChild(LAMP.sock);
+    LAMP.bulb = el("img", "lpbulb"); LAMP.bulb.src = A[sceneCfg.lamp] || ""; LAMP.bulb.alt = "";
+    LAMP.bulb.style.left = (lp.x * 100) + "%"; LAMP.bulb.style.top = (lp.y * 100) + "%";
+    scene.appendChild(LAMP.bulb);
+    /* مسار واحد متسلسل: بطارية ← مفتاح ← دواية ← راجع للبطارية */
+    lampWire("bot", 0.19, 0.788, 0.16, 0.014);
+    lampWire("bot", 0.60, 0.788, 0.18, 0.014);
+    lampWire("ret", 0.895, 0.24, 0.012, 0.55);
+    lampWire("ret", 0.14, 0.24, 0.012, 0.30);
+    LAMP.topA = lampWire("ret", 0.14, 0.24, 0.38, 0.014);
+    LAMP.topB = lampWire("ret", 0.58, 0.24, 0.325, 0.014);
+    LAMP.label = el("div", "mgtip"); scene.appendChild(LAMP.label);
+    motion.setBase(LAMP.bat, "translate(-50%,-50%)");
+    motion.setBase(LAMP.sw, "translate(-50%,-50%)");
+    motion.setBase(LAMP.sock, "translate(-50%,-50%)");
+    motion.setBase(LAMP.bulb, "translate(-50%,-50%)");
+  }
+  function lampWires(on) {
+    LAMP.wires.forEach(function (w) { w.classList.toggle("hot", !!on); });
+  }
+  function lampLamp(on) {
+    LAMP.on = !!on;
+    setTimeout(function () { try { paintLine(); } catch (e) {} }, 0);
+    scene.classList.toggle("lit", !!on);
+    if (LAMP.bulb) LAMP.bulb.src = A[on ? (sceneCfg.lamp_on || sceneCfg.lamp) : sceneCfg.lamp] || "";
+  }
+  function lampSwitch(closed) {
+    if (!LAMP.sw) return;
+    LAMP.sw.src = A[closed ? sceneCfg.switch_closed : sceneCfg.switch_open] || "";
+    motion.impact(LAMP.sw, "bounce");
+  }
+  function lampTip(txt, cls) {
+    if (!LAMP.label) return;
+    var tp = lampPos("tip_pos", 0.5, 0.30);
+    LAMP.label.textContent = txt || "";
+    LAMP.label.className = txt ? ("mgtip on " + cls) : "mgtip";
+    LAMP.label.style.left = (tp.x * 100) + "%";
+    LAMP.label.style.top = (tp.y * 100) + "%";
+  }
+  function lampCase(kind) {
+    if (kind === "clear") { lampReset(); return; }
+    if (kind === "on" || kind === "closed") {
+      LAMP.broken = false;
+      if (LAMP.topB) LAMP.topB.style.opacity = "1";
+      lampSwitch(true);
+      lampWires(true);
+      lampLamp(true);
+      lampTip("✓ المسار كامل — اللمبة نوّرت", "ok");
+      return;
+    }
+    if (kind === "off" || kind === "open") {
+      lampSwitch(false);
+      lampWires(false);
+      lampLamp(false);
+      lampTip(LAMP.broken ? "✗ السلك مقطوع — المسار غير مكتمل" : "✗ المفتاح مفتوح — المسار غير مكتمل", "no");
+      return;
+    }
+    if (kind === "break") {
+      LAMP.broken = true;
+      setTimeout(function () { try { paintLine(); } catch (e) {} }, 0);
+      lampSwitch(false);
+      if (LAMP.topB) LAMP.topB.style.opacity = "0";
+      lampWires(false);
+      lampLamp(false);
+      lampTip("✗ السلك اتقطع — المسار غير مكتمل", "no");
+      return;
+    }
+    if (kind === "fix") {
+      LAMP.broken = false;
+      if (LAMP.topB) LAMP.topB.style.opacity = "1";
+      lampWires(false); lampLamp(false);
+      lampTip("", "");
+      return;
+    }
+    if (kind === "bat") { motion.impact(LAMP.bat, "bounce"); lampTip("البطارية = مصدر الكهرباء", "warn"); return; }
+    if (kind === "sw") { lampSwitch(true); setTimeout(function () { lampSwitch(false); }, 900); lampTip("المفتاح بيتحكم: قفل = شغل، فتح = وقف", "warn"); return; }
+    if (kind === "wire") { lampWires(true); setTimeout(function () { lampWires(LAMP.on); }, 1100); lampTip("الأسلاك = طريق التيار", "warn"); return; }
+    if (kind === "device") { lampLamp(true); setTimeout(function () { lampLamp(false); }, 1100); lampTip("الجهاز = المصباح", "warn"); return; }
+  }
+  function lampReset() {
+    LAMP.broken = false;
+    if (LAMP.topB) LAMP.topB.style.opacity = "1";
+    if (LAMP.sw) LAMP.sw.src = A[sceneCfg.switch_open] || "";
+    lampWires(false);
+    lampLamp(false);
+    lampTip("", "");
   }
 
   /* ---------- ١٠ب: مشهد تجربة المعادن (حديد بيتأثر، نحاس ما بيتأثرش) ---------- */

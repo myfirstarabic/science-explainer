@@ -49,7 +49,7 @@ sc = DATA.get("scene", {})
 if DATA.get("icon_asset"): names.add(DATA["icon_asset"])
 for k in ("background", "moon", "magnet", "magnet_asset", "nail_asset", "clip_asset"):
     if sc.get(k): names.add(sc[k])
-for k in ("battery", "lamp", "lamp_on", "bulb", "glove", "tape", "switch"):
+for k in ("battery", "lamp", "lamp_on", "bulb", "glove", "tape", "switch", "switch_open", "switch_closed", "socket"):
     if sc.get(k): names.add(sc[k])
 for a in sc.get("demo_assets", []):
     names.add(a)
