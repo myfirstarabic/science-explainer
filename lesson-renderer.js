@@ -1472,20 +1472,21 @@
   }
   function circInit() {
     scene.classList.add("cir");
-    var g = sceneCfg.gap || { x: 0.5, y: 0.44 };
+    var g = sceneCfg.gap || { x: 0.5, y: 0.48 };
     CIRC.gap = { x: g.x, y: g.y };
-    circWire("top", 0.10, 0.10, 0.80, 0.006);
-    circWire("left", 0.10, 0.10, 0.006, 0.34);
-    circWire("right", 0.894, 0.10, 0.006, 0.34);
-    circWire("bl", 0.10, 0.434, (g.x - 0.045 - 0.10), 0.006);
-    circWire("br", (g.x + 0.045), 0.434, (0.90 - g.x - 0.045), 0.006);
+    var topY = g.y - 0.34;
+    circWire("top", 0.10, topY, 0.80, 0.006);
+    circWire("left", 0.10, topY, 0.006, 0.34);
+    circWire("right", 0.894, topY, 0.006, 0.34);
+    circWire("bl", 0.10, g.y - 0.006, (g.x - 0.045 - 0.10), 0.006);
+    circWire("br", (g.x + 0.045), g.y - 0.006, (0.90 - g.x - 0.045), 0.006);
     CIRC.lamp = el("img", "cirlamp");
     CIRC.lamp.src = A[sceneCfg.lamp] || ""; CIRC.lamp.alt = "";
-    CIRC.lamp.style.left = "82%"; CIRC.lamp.style.top = "30%";
+    CIRC.lamp.style.left = "82%"; CIRC.lamp.style.top = ((topY + 0.20) * 100) + "%";
     scene.appendChild(CIRC.lamp);
     var bat = el("img", "cirbat");
     bat.src = A[sceneCfg.battery] || ""; bat.alt = "";
-    bat.style.left = "18%"; bat.style.top = "30%";
+    bat.style.left = "18%"; bat.style.top = ((topY + 0.20) * 100) + "%";
     scene.appendChild(bat);
     CIRC.objs = sceneCfg.objects || [];
     var n = CIRC.objs.length, perRow = 5;
@@ -1493,13 +1494,14 @@
       var row = i < perRow ? 0 : 1, col = row ? (i - perRow) : i;
       var cnt = row ? (n - perRow) : Math.min(perRow, n);
       var x = cnt === 1 ? 0.5 : 0.14 + (0.72 * col / Math.max(1, cnt - 1));
-      var y = row ? 0.88 : 0.66;
+      var y = row ? 0.89 : 0.69;
       o._home = { x: x, y: y };
       var w = el("div", "cirobj");
       w.dataset.id = o.id;
       var im = new Image(); im.src = A[o.asset] || ""; im.alt = "";
       w.appendChild(im);
       w.style.left = (x * 100) + "%"; w.style.top = (y * 100) + "%";
+      motion.setBase(w, "translate(-50%,-50%)");
       w.addEventListener("pointerdown", function (ev) { circDown(o, ev); });
       scene.appendChild(w); CIRC.el[o.id] = w;
     });
@@ -1548,7 +1550,10 @@
   function circHome(o) {
     var w = CIRC.el[o.id];
     if (!w) return;
+    w.classList.remove("in");
+    w.classList.add("snap");
     w.style.left = (o._home.x * 100) + "%"; w.style.top = (o._home.y * 100) + "%";
+    setTimeout(function () { w.classList.remove("snap"); }, 260);
   }
   function circLamp(on) {
     scene.classList.toggle("lit", !!on);
@@ -1559,7 +1564,7 @@
     CIRC.label.textContent = txt;
     CIRC.label.className = "mgtip on " + cls;
     CIRC.label.style.left = (CIRC.gap.x * 100) + "%";
-    CIRC.label.style.top = ((CIRC.gap.y + 0.12) * 100) + "%";
+    CIRC.label.style.top = ((CIRC.gap.y - 0.20) * 100) + "%";
   }
   function circTest(o) {
     if (CIRC.inGap && CIRC.inGap !== o.id) {
@@ -1575,7 +1580,9 @@
     if (good) {
       CIRC.inGap = o.id;
       var w = CIRC.el[o.id];
+      w.classList.add("snap");
       w.style.left = (CIRC.gap.x * 100) + "%"; w.style.top = (CIRC.gap.y * 100) + "%";
+      setTimeout(function () { w.classList.remove("snap"); }, 260);
       w.classList.add("in");
       circLamp(true);
       circTip("✓ بيوصّل الكهرباء", "ok");
@@ -1719,7 +1726,20 @@
   }
   function tempCase(kind) {
     if (!TMP.magnet) return;
-    if (kind === "before" || kind === "reset") { tmpClear(); if (kind === "before") tmpMark("before"); return; }
+    if (kind === "before" || kind === "reset") {
+      tmpClear();
+      if (kind !== "before") return;
+      tmpMark("before");
+      /* المشبك بيتقرّب من المسمار وما بيتعلّقش: لسه المسمار حديد عادي مش مغناطيس */
+      var cp0 = { x: TMP.clipPos.x, y: TMP.clipPos.y };
+      var near = { x: cp0.x - 0.11, y: cp0.y - 0.13 };
+      tmpGo(TMP.clip, TMP.clipPos, near, 760, "swimming", function () {
+        var tp3 = tmpPos("tip_pos");
+        tmpTip("المسمار حديد عادي — مش بيجذب المشبك", "warn", tp3.x, tp3.y);
+        setTimeout(function () { tmpGo(TMP.clip, TMP.clipPos, cp0, 720, "external"); }, 1400);
+      });
+      return;
+    }
     if (kind === "near") {
       tmpGo(TMP.magnet, TMP.magPos, tmpPos("touch_pos"), 900, "swimming", tmpNailOn);
       return;
@@ -1812,7 +1832,10 @@
   function tmpProbe() {
     var r = scene.getBoundingClientRect();
     var d = Math.sqrt(Math.pow((TMP.magPos.x - TMP.nailPos.x) * r.width, 2) + Math.pow((TMP.magPos.y - TMP.nailPos.y) * r.height, 2));
-    if (d < 0.15 * r.height) { clearTimeout(TMP.fallT); tmpMagnetize(); }
+    if (d < 0.30 * r.height) {
+      clearTimeout(TMP.fallT);
+      tmpGo(TMP.magnet, TMP.magPos, tmpPos("touch_pos"), 260, "swimming", tmpMagnetize);
+    }
     else if (TMP.mag) tmpRelease();
   }
 

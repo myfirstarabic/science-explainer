@@ -349,6 +349,7 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .mgtip{position:absolute;transform:translate(-50%,0);font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;
   opacity:0;transition:opacity .25s;white-space:nowrap;z-index:4}
 .mgtip.on{opacity:1}
+.word:empty{opacity:0;border-color:transparent;background:transparent}
 .mgtip.ok{background:rgba(95,195,107,.94);color:#06240b}
 .mgtip.no{background:rgba(224,106,90,.95);color:#2b0a06}
 .mgstrip{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:3px}
@@ -411,7 +412,7 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 
 /* ---------- ١٠ج: مسمار حديدي بيبقى مغناطيس مؤقت ---------- */
 .scene.temp{background:linear-gradient(180deg,#22333d,#2e4048)}
-.scene.temp .desk{position:absolute;left:0;right:0;bottom:0;height:32%;
+.scene.temp .desk{position:absolute;left:0;right:0;bottom:0;height:28%;
   background:linear-gradient(180deg,#4a3626,#6b4a2f);border-top:3px solid rgba(255,214,140,.22)}
 .tmpmagnet{position:absolute;width:78px;height:auto;transform:translate(-50%,-50%);
   touch-action:none;cursor:grab;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));
@@ -420,11 +421,9 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .tmpnail{position:absolute;width:64px;height:64px;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
 .tmpnail img{width:100%;height:100%;object-fit:contain;display:block;transform:scaleY(-1);
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.tmpglow{position:absolute;left:50%;top:0;width:44px;height:44px;margin-left:-22px;margin-top:-22px;
-  border-radius:50%;background:radial-gradient(circle,rgba(255,224,130,.8),rgba(255,224,130,0) 70%);
-  opacity:0;transition:opacity .35s ease}
-.tmpnail.mag .tmpglow{opacity:1;animation:tmpPulse 1.6s ease-in-out infinite}
-@keyframes tmpPulse{0%,100%{transform:scale(.92)}50%{transform:scale(1.12)}}
+.tmpglow{position:absolute;left:50%;top:0;width:30px;height:30px;margin-left:-15px;margin-top:-15px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,140,.32),rgba(255,214,140,0) 70%);opacity:0;transition:opacity .4s ease;pointer-events:none;z-index:-1}
+.tmpnail.mag .tmpglow{opacity:1}
+
 .tmpclip{position:absolute;width:40px;height:auto;transform:translate(-50%,-50%);z-index:5;pointer-events:none;
   filter:drop-shadow(0 5px 9px rgba(0,0,0,.45))}
 .tmpclip img{width:100%;height:auto;display:block}
@@ -457,10 +456,11 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:filter .35s ease}
 .scene.cir.lit .cirlamp{filter:drop-shadow(0 0 16px rgba(255,224,130,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .cirbat{position:absolute;width:58px;height:auto;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.cirobj{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);z-index:4;touch-action:none;cursor:grab;
+.cirobj{position:absolute;width:38px;height:38px;transform:translate(-50%,-50%);z-index:4;touch-action:none;cursor:grab;
   border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(180,230,255,.14);
   display:flex;align-items:center;justify-content:center}
-.cirobj img{width:36px;height:36px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 7px rgba(0,0,0,.4))}
+.cirobj img{width:30px;height:30px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 7px rgba(0,0,0,.4))}
+.cirobj.snap{transition:left .22s cubic-bezier(.2,.8,.2,1),top .22s cubic-bezier(.2,.8,.2,1)}
 .cirobj.drag{cursor:grabbing;background:rgba(242,199,92,.2);border-color:rgba(242,199,92,.7);z-index:6}
 .cirobj.in{background:rgba(95,195,107,.22);border-color:#5FC36B}
 .cirobj.nope{animation:mgNo .5s ease}
