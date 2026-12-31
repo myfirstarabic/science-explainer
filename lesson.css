@@ -408,3 +408,27 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 
 .cta.reset{margin-top:0;min-height:44px;font-size:15px;background:rgba(255,255,255,.06);color:#EAF6FF;border:1px solid rgba(180,230,255,.28);box-shadow:none}
 .cta.reset.off{display:none}
+
+/* ---------- ١٠ج: مسمار حديدي بيبقى مغناطيس مؤقت ---------- */
+.scene.temp{background:linear-gradient(180deg,#22333d,#2e4048)}
+.scene.temp .desk{position:absolute;left:0;right:0;bottom:0;height:32%;
+  background:linear-gradient(180deg,#4a3626,#6b4a2f);border-top:3px solid rgba(255,214,140,.22)}
+.tmpmagnet{position:absolute;width:78px;height:auto;transform:translate(-50%,-50%);
+  touch-action:none;cursor:grab;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5));
+  -webkit-user-drag:none;user-select:none;z-index:4}
+.tmpmagnet.drag{cursor:grabbing;filter:drop-shadow(0 12px 20px rgba(0,0,0,.6)) brightness(1.06)}
+.tmpnail{position:absolute;width:64px;height:64px;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.tmpnail img{width:100%;height:100%;object-fit:contain;display:block;transform:scaleY(-1);
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.tmpglow{position:absolute;left:50%;top:0;width:44px;height:44px;margin-left:-22px;margin-top:-22px;
+  border-radius:50%;background:radial-gradient(circle,rgba(255,224,130,.8),rgba(255,224,130,0) 70%);
+  opacity:0;transition:opacity .35s ease}
+.tmpnail.mag .tmpglow{opacity:1;animation:tmpPulse 1.6s ease-in-out infinite}
+@keyframes tmpPulse{0%,100%{transform:scale(.92)}50%{transform:scale(1.12)}}
+.tmpclip{position:absolute;width:40px;height:auto;transform:translate(-50%,-50%);z-index:5;pointer-events:none;
+  filter:drop-shadow(0 5px 9px rgba(0,0,0,.45))}
+.tmpclip img{width:100%;height:auto;display:block}
+.tchip{min-height:32px;padding:4px 9px;border-radius:10px;border:1px solid rgba(180,230,255,.2);
+  background:rgba(255,255,255,.05);color:#DCEBEF;font-size:11.5px;font-weight:800;display:flex;align-items:center}
+.tchip.on{background:linear-gradient(180deg,#FFE9AE,#F2C75C);color:#3A2606;border-color:#F6D98A}
+.mgtip.warn{background:rgba(242,199,92,.95);color:#3A2606}

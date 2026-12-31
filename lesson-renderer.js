@@ -62,12 +62,14 @@
   var IS_STARS = sceneCfg.type === "stars";
   var IS_MAG = sceneCfg.type === "magnet";
   var IS_POL = sceneCfg.type === "poles";
-  var NO_MOON = IS_STARS || IS_MAG || IS_POL;
+  var IS_TEMP = sceneCfg.type === "temp";
+  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP;
   var motion = new NaturalMotionEngine();   /* كل حركة في المشاهد بتمشي من هنا */
   var DEMO = { box: null, on: null, sp: {} };
   var POL = { a: null, b: null, ax: 0.26, ay: 0.40, bx: 0.80, by: 0.40, af: false, bf: false, drag: null, label: null, chips: {}, tested: {} };
   var MAG = { el: {}, magnet: null, objs: [], tested: {}, label: null, strip: null, x: 0.5, y: 0.9, drag: null, stuck: [] };
   var STAR = { el: {}, b: {}, b0: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
+  var TMP = { magnet: null, nail: null, clip: null, label: null, strip: null, chips: {}, tested: {}, magPos: { x: 0.26, y: 0.82 }, nailPos: { x: 0.46, y: 0.50 }, clipPos: { x: 0.70, y: 0.68 }, mag: false, onNail: false, drag: null, fallT: 0 };
   /* a slim 3D minaret: plinth, tapering shaft with a moonlight rim, balcony, lantern on top */
   var MINARET_SVG = '<svg class="lmsvg" viewBox="0 0 44 88" aria-hidden="true">'
     + '<defs>'
@@ -130,6 +132,7 @@
   if (IS_STARS) starsInit();
   if (IS_MAG) magInit();
   if (IS_POL) polesInit();
+  if (IS_TEMP) tempInit();
 
   /* ---------- the two modes: «الليلة» / «الشهر» ---------- */
   var MODES = UI.modes || {}, MC = sceneCfg.modes || {};
@@ -212,11 +215,12 @@
   }
   var resetBtn = null;
   function buildReset() {
-    if (!(IS_MAG || IS_POL)) return;
+    if (!(IS_MAG || IS_POL || IS_TEMP)) return;
     resetBtn = el("button", "cta ghost reset", UI.reset || "رجّع من الأول");
     resetBtn.addEventListener("click", function () {
       if (IS_MAG) magReset();
       if (IS_POL) polReset();
+      if (IS_TEMP) tempReset();
     });
     card.insertBefore(resetBtn, cta);
     resetBtn.classList.add("off");
@@ -411,6 +415,17 @@
       Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
       return;
     }
+    if (IS_TEMP) {
+      var doneT = Object.keys(TMP.tested).length;
+      var t1 = ar(doneT) + " " + (UI.of_word || "من") + " ٣";
+      var t3 = doneT >= 3 ? (UI.done_hint || "✓ تمام") : (UI.temp_hint || "قرّب المغناطيس من المسمار");
+      var q1 = liveLine.querySelector(".lv-night"), q2 = liveLine.querySelector(".lv-time"), q3 = liveLine.querySelector(".lv-h");
+      if (q1.textContent !== t1) q1.textContent = t1;
+      if (q2.textContent !== "") q2.textContent = "";
+      if (q3.textContent !== t3) q3.textContent = t3;
+      Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
+      return;
+    }
     if (IS_MAG) {
       var done = Object.keys(MAG.tested).length, yes = 0;
       Object.keys(MAG.tested).forEach(function (k) { if (MAG.tested[k] === 1) yes++; });
@@ -593,6 +608,10 @@
       if (set.reset) polReset();
       if (set.reset) magReset();
     }
+    if (IS_TEMP) {
+      if (set.tmp) tempCase(set.tmp);
+      if (set.reset) tempReset();
+    }
   }
 
   function setView(v) {
@@ -716,6 +735,7 @@
     if (varBar) varBar.classList.add("off");
     if (resetBtn) resetBtn.classList.add("off");
     if (MAG.strip) MAG.strip.classList.add("off");
+    if (TMP.strip) TMP.strip.classList.add("off");
     if (NO_MOON) hint.classList.remove("show");
     enterBeat(0); warmNext(0);
   }
@@ -771,6 +791,8 @@
     if (varBar) varBar.classList.remove("off");
     if (resetBtn) resetBtn.classList.remove("off");
     if (MAG.strip) MAG.strip.classList.remove("off");
+    if (TMP.strip) TMP.strip.classList.remove("off");
+    if (IS_TEMP) tempPlayStart();
     if (IS_STARS) { hint.classList.add("show"); word.classList.remove("show"); }
     setVars(varMag < 0 ? 0 : null, varTone < 0 ? 0 : null);
     paintLine();
@@ -1416,6 +1438,209 @@
   }
 
 
+  /* ---------- ١٠ج: مسمار حديدي بيبقى مغناطيس مؤقت (مغناطيس + مسمار + مشبك) ---------- */
+  function tmpPos(k) { return sceneCfg[k] || { x: 0.5, y: 0.5 }; }
+  function tmpPlace(x, y) {
+    TMP.magPos.x = clamp(x, 0.1, 0.9); TMP.magPos.y = clamp(y, 0.08, 0.94);
+    TMP.magnet.style.left = (TMP.magPos.x * 100) + "%";
+    TMP.magnet.style.top = (TMP.magPos.y * 100) + "%";
+  }
+  /* زحلقة طبيعية لنقطة جديدة، وبعدها الإزاحة بتتثبّت في left/top (زي polGlide) */
+  function tmpGo(node, base, to, dur, mode, done) {
+    if (!node) return;
+    var r = scene.getBoundingClientRect();
+    var from = motion.offsetOf(node);
+    var delta = { x: (to.x - base.x) * r.width, y: (to.y - base.y) * r.height };
+    var t0 = performance.now();
+    var watch = function () {
+      if (performance.now() - t0 < dur + 220) { requestAnimationFrame(watch); return; }
+      base.x = to.x; base.y = to.y;
+      node.style.left = (to.x * 100) + "%"; node.style.top = (to.y * 100) + "%";
+      motion.reset(node);
+      if (done) done();
+    };
+    if (mode === "attract") motion.attract(node, { x: from.x, y: from.y }, delta, dur, 1.7, { rot: [0, -8] });
+    else motion.move(node, { x: from.x, y: from.y }, delta, dur, mode || "swimming");
+    requestAnimationFrame(watch);
+  }
+  function tmpMark(k) {
+    if (TMP.tested[k]) { paintLine(); return; }
+    TMP.tested[k] = 1; st.cells[k] = 1;
+    if (TMP.chips[k]) TMP.chips[k].classList.add("on");
+    if (st.mode === "play" && toast && TMP.chips[k]) {
+      toast.textContent = "✓ " + TMP.chips[k].textContent;
+      toast.classList.add("on"); clearTimeout(toast._t);
+      toast._t = setTimeout(function () { toast.classList.remove("on"); }, 1800);
+    }
+    paintLine();
+  }
+  function tmpTip(txt, cls, x, y) {
+    if (!TMP.label) return;
+    TMP.label.textContent = txt;
+    TMP.label.className = "mgtip on " + cls;
+    TMP.label.style.left = (clamp(x, 0.16, 0.84) * 100) + "%";
+    TMP.label.style.top = (clamp(y, 0.08, 0.9) * 100) + "%";
+  }
+  function tmpClipTarget() {
+    var n = TMP.nailPos, g = sceneCfg.clip_gap != null ? sceneCfg.clip_gap : 0.11;
+    return { x: n.x, y: n.y - g };
+  }
+  function tmpNailOn() {
+    if (TMP.mag) return;
+    TMP.mag = true;
+    TMP.nail.classList.add("mag");
+    tmpMark("touch");
+    var tp0 = tmpPos("tip_pos");
+    tmpTip("✓ المسمار بقى مغناطيس مؤقتًا", "ok", tp0.x, tp0.y);
+  }
+  function tmpClipOn() {
+    if (TMP.onNail) return;
+    tmpGo(TMP.clip, TMP.clipPos, tmpClipTarget(), 700, "attract", function () {
+      TMP.onNail = true;
+      motion.impact(TMP.clip, "impact");
+    });
+  }
+  function tmpMagnetize() { tmpNailOn(); tmpClipOn(); }
+  function tmpDropClip() {
+    if (!TMP.onNail) return;
+    TMP.onNail = false;
+    tmpGo(TMP.clip, TMP.clipPos, tmpPos("clip_pos"), 680, "external", function () { motion.impact(TMP.clip, "bounce"); });
+  }
+  function tmpDemag() {
+    TMP.mag = false;
+    if (TMP.nail) TMP.nail.classList.remove("mag");
+    clearTimeout(TMP.fallT);
+    tmpDropClip();
+  }
+  /* المغناطيس بعد عن المسمار: الخواص بتفضل شوية وبعدها تختفي */
+  function tmpRelease(auto) {
+    tmpMark("away");
+    var tp1 = tmpPos("tip_pos");
+    tmpTip("لسه متعلّق… الخواص مؤقتة", "warn", tp1.x, tp1.y);
+    clearTimeout(TMP.fallT);
+    if (auto === false) return;              /* الشرح بيوقّت السقوط بنفسه */
+    TMP.fallT = setTimeout(function () {
+      tmpDemag();
+      var tp2 = tmpPos("tip_pos");
+      tmpTip("✗ الخواص اختفت — المشبك وقع", "no", tp2.x, tp2.y);
+    }, 4200);
+  }
+  function tmpClear() {
+    clearTimeout(TMP.fallT);
+    TMP.mag = false; TMP.onNail = false;
+    if (TMP.nail) TMP.nail.classList.remove("mag");
+    if (TMP.clip) {
+      var cp = tmpPos("clip_pos");
+      TMP.clipPos.x = cp.x; TMP.clipPos.y = cp.y;
+      TMP.clip.style.left = (cp.x * 100) + "%"; TMP.clip.style.top = (cp.y * 100) + "%";
+      motion.reset(TMP.clip);
+    }
+    if (TMP.magnet) {
+      var mh = tmpPos("magnet_home");
+      tmpPlace(mh.x, mh.y);
+      motion.reset(TMP.magnet);
+    }
+    if (TMP.label) TMP.label.className = "mgtip";
+  }
+  function tempCase(kind) {
+    if (!TMP.magnet) return;
+    if (kind === "before" || kind === "reset") { tmpClear(); if (kind === "before") tmpMark("before"); return; }
+    if (kind === "near") {
+      tmpGo(TMP.magnet, TMP.magPos, tmpPos("touch_pos"), 900, "swimming", tmpNailOn);
+      return;
+    }
+    if (kind === "touch") {
+      tmpGo(TMP.magnet, TMP.magPos, tmpPos("touch_pos"), 900, "swimming", tmpMagnetize);
+      return;
+    }
+    if (kind === "clip") { tmpClipOn(); return; }
+    if (kind === "away") {
+      if (!TMP.mag) tmpNailOn();
+      tmpGo(TMP.magnet, TMP.magPos, tmpPos("magnet_home"), 950, "swimming");
+      tmpRelease(false);
+      return;
+    }
+    if (kind === "fall") { tmpDemag(); return; }
+  }
+  function tempPlayStart() {
+    tmpClear();
+    TMP.tested = {}; st.cells = {};
+    Object.keys(TMP.chips).forEach(function (k) { TMP.chips[k].classList.remove("on"); });
+    tmpMark("before");
+  }
+  function tempReset() {
+    tmpClear();
+    TMP.tested = {}; st.cells = {};
+    Object.keys(TMP.chips).forEach(function (k) { TMP.chips[k].classList.remove("on"); });
+    paintLine();
+  }
+  function tempInit() {
+    scene.classList.add("temp");
+    scene.appendChild(el("div", "desk"));
+    var mh = tmpPos("magnet_home"), np = tmpPos("nail_pos"), cp = tmpPos("clip_pos");
+    TMP.magPos = { x: mh.x, y: mh.y };
+    TMP.nailPos = { x: np.x, y: np.y };
+    TMP.clipPos = { x: cp.x, y: cp.y };
+    TMP.magnet = el("img", "tmpmagnet");
+    TMP.magnet.src = A[sceneCfg.magnet] || ""; TMP.magnet.alt = ""; TMP.magnet.draggable = false;
+    scene.appendChild(TMP.magnet);
+    TMP.nail = el("div", "tmpnail");
+    var ni = new Image(); ni.src = A[sceneCfg.nail_asset || "nail.png"] || ""; ni.alt = "";
+    TMP.nail.appendChild(ni);
+    TMP.nail.appendChild(el("span", "tmpglow"));
+    TMP.nail.style.left = (np.x * 100) + "%"; TMP.nail.style.top = (np.y * 100) + "%";
+    scene.appendChild(TMP.nail);
+    TMP.clip = el("div", "tmpclip");
+    var ci = new Image(); ci.src = A[sceneCfg.clip_asset || "clip.png"] || ""; ci.alt = "";
+    TMP.clip.appendChild(ci);
+    TMP.clip.style.left = (cp.x * 100) + "%"; TMP.clip.style.top = (cp.y * 100) + "%";
+    scene.appendChild(TMP.clip);
+    TMP.label = el("div", "mgtip"); scene.appendChild(TMP.label);
+    motion.setBase(TMP.magnet, "translate(-50%,-50%)");
+    motion.setBase(TMP.clip, "translate(-50%,-50%)");
+    motion.setBase(TMP.nail, "translate(-50%,-50%)");
+    var strip = el("div", "mgstrip");
+    [["before", "قبل الملامسة"], ["touch", "عند الملامسة"], ["away", "بعد الإبعاد"]].forEach(function (c) {
+      var ch = el("div", "tchip", c[1]);
+      ch.dataset.k = c[0];
+      strip.appendChild(ch); TMP.chips[c[0]] = ch;
+    });
+    TMP.strip = strip;
+    TMP.magnet.addEventListener("pointerdown", tmpDown);
+    tmpPlace(mh.x, mh.y);
+  }
+  function tmpDown(ev) {
+    if (nt.active) return;
+    ev.preventDefault();
+    TMP.drag = { r: scene.getBoundingClientRect() };
+    TMP.magnet.classList.add("drag");
+    tmpMove(ev);
+    window.addEventListener("pointermove", tmpMove, { passive: false });
+    window.addEventListener("pointerup", tmpUp);
+    window.addEventListener("pointercancel", tmpUp);
+  }
+  function tmpMove(ev) {
+    if (!TMP.drag) return;
+    ev.preventDefault();
+    var r = TMP.drag.r;
+    tmpPlace((ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+  }
+  function tmpUp() {
+    var was = !!TMP.drag;
+    TMP.drag = null;
+    if (TMP.magnet) TMP.magnet.classList.remove("drag");
+    if (was) tmpProbe();
+    window.removeEventListener("pointermove", tmpMove);
+    window.removeEventListener("pointerup", tmpUp);
+    window.removeEventListener("pointercancel", tmpUp);
+  }
+  function tmpProbe() {
+    var r = scene.getBoundingClientRect();
+    var d = Math.sqrt(Math.pow((TMP.magPos.x - TMP.nailPos.x) * r.width, 2) + Math.pow((TMP.magPos.y - TMP.nailPos.y) * r.height, 2));
+    if (d < 0.15 * r.height) { clearTimeout(TMP.fallT); tmpMagnetize(); }
+    else if (TMP.mag) tmpRelease();
+  }
+
   /* ---------- ١٠أ: the story shows each example moving before the child plays ---------- */
   function demoEl(cls, asset, x, y, w) {
     var e = el("div", "dm " + cls);
@@ -1723,6 +1948,7 @@
   buildReset();
   if (IS_MAG && MAG.strip && card) { card.insertBefore(MAG.strip, cta); paintLine(); }
   if (IS_POL && POL.strip && card) { card.insertBefore(POL.strip, cta); paintLine(); }
+  if (IS_TEMP && TMP.strip && card) { card.insertBefore(TMP.strip, cta); paintLine(); }
   applyVol();
   showGate();
   measure(); setWord(phaseAt(FIXED_N) || sceneCfg.word_default || ""); if (!IS_STARS) word.classList.add("show"); setWhen(); syncSlider();
