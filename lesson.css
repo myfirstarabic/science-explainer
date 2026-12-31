@@ -446,3 +446,21 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .pmet .dm.off{opacity:0}
 .pmet .dm.nope img{animation:pmShake .5s ease}
 @keyframes pmShake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-5deg)}75%{transform:translateX(3px) rotate(5deg)}}
+
+/* ---------- ١١ب: الدائرة الكهربية ---------- */
+.scene.cir{background:linear-gradient(180deg,#22333d,#2e4048)}
+.scene.cir .desk{position:absolute;left:0;right:0;bottom:0;height:44%;
+  background:linear-gradient(180deg,#3f5560,#2b3d46);border-top:3px solid rgba(255,214,140,.18)}
+.cirw{position:absolute;background:#B9CBD4;border-radius:3px;z-index:2;transition:background .35s ease,box-shadow .35s ease}
+.scene.cir.lit .cirw{background:#F2C75C;box-shadow:0 0 9px rgba(242,199,92,.85)}
+.cirlamp{position:absolute;width:58px;height:auto;transform:translate(-50%,-50%);z-index:3;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:filter .35s ease}
+.scene.cir.lit .cirlamp{filter:drop-shadow(0 0 16px rgba(255,224,130,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.cirbat{position:absolute;width:58px;height:auto;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.cirobj{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);z-index:4;touch-action:none;cursor:grab;
+  border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(180,230,255,.14);
+  display:flex;align-items:center;justify-content:center}
+.cirobj img{width:36px;height:36px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 7px rgba(0,0,0,.4))}
+.cirobj.drag{cursor:grabbing;background:rgba(242,199,92,.2);border-color:rgba(242,199,92,.7);z-index:6}
+.cirobj.in{background:rgba(95,195,107,.22);border-color:#5FC36B}
+.cirobj.nope{animation:mgNo .5s ease}
