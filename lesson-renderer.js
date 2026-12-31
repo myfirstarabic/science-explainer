@@ -1893,12 +1893,13 @@
     LAMP.bulb.style.left = (lp.x * 100) + "%"; LAMP.bulb.style.top = (lp.y * 100) + "%";
     scene.appendChild(LAMP.bulb);
     /* مسار واحد متسلسل: بطارية ← مفتاح ← دواية ← راجع للبطارية */
+    var TY = 0.234, TH = 0.014;
     lampWire("bot", 0.19, 0.788, 0.16, 0.014);
-    lampWire("bot", 0.60, 0.788, 0.18, 0.014);
-    lampWire("ret", 0.895, 0.24, 0.012, 0.55);
-    lampWire("ret", 0.14, 0.24, 0.012, 0.30);
-    LAMP.topA = lampWire("ret", 0.14, 0.24, 0.38, 0.014);
-    LAMP.topB = lampWire("ret", 0.58, 0.24, 0.325, 0.014);
+    lampWire("bot", 0.60, 0.788, 0.19, 0.014);
+    lampWire("ret", 0.899, TY, 0.012, 0.556);
+    lampWire("ret", 0.14, TY, 0.012, 0.316);
+    LAMP.topA = lampWire("ret", 0.134, TY, 0.416, TH);
+    LAMP.topB = lampWire("ret", 0.546, TY, 0.365, TH);
     LAMP.label = el("div", "mgtip"); scene.appendChild(LAMP.label);
     motion.setBase(LAMP.bat, "translate(-50%,-50%)");
     motion.setBase(LAMP.sw, "translate(-50%,-50%)");
@@ -1931,7 +1932,8 @@
     if (kind === "clear") { lampReset(); return; }
     if (kind === "on" || kind === "closed") {
       LAMP.broken = false;
-      if (LAMP.topB) LAMP.topB.style.opacity = "1";
+      if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
+      if (LAMP.topA) LAMP.topA.style.width = "41.6%";
       lampSwitch(true);
       lampWires(true);
       lampLamp(true);
@@ -1949,7 +1951,8 @@
       LAMP.broken = true;
       setTimeout(function () { try { paintLine(); } catch (e) {} }, 0);
       lampSwitch(false);
-      if (LAMP.topB) LAMP.topB.style.opacity = "0";
+      if (LAMP.topB) { LAMP.topB.style.opacity = "0"; LAMP.topB.style.display = "none"; }
+      if (LAMP.topA) LAMP.topA.style.width = "36%";
       lampWires(false);
       lampLamp(false);
       lampTip("✗ السلك اتقطع — المسار غير مكتمل", "no");
@@ -1957,7 +1960,8 @@
     }
     if (kind === "fix") {
       LAMP.broken = false;
-      if (LAMP.topB) LAMP.topB.style.opacity = "1";
+      if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
+      if (LAMP.topA) LAMP.topA.style.width = "41.6%";
       lampWires(false); lampLamp(false);
       lampTip("", "");
       return;
@@ -1969,7 +1973,8 @@
   }
   function lampReset() {
     LAMP.broken = false;
-    if (LAMP.topB) LAMP.topB.style.opacity = "1";
+    if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
+    if (LAMP.topA) LAMP.topA.style.width = "41.6%";
     if (LAMP.sw) LAMP.sw.src = A[sceneCfg.switch_open] || "";
     lampWires(false);
     lampLamp(false);
