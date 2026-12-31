@@ -58,7 +58,24 @@ for s in DATA.get("stepper", []):
 assets = {n: asset(n) for n in names if asset(n)}
 
 clips = []
-for i in range(1, len(DATA.get("narration", {}).get("beats", [])) + 1):
+BEATS = DATA.get("narration", {}).get("beats", [])
+for i, b in enumerate(BEATS, 1):
+    # a beat can name its own clip ("audio": "audio-10b-11.mp3") when beats are inserted
+    # in the middle without renumbering the recordings that already exist.
+    if b.get("audio"):
+        fn = b["audio"]
+        if not os.path.exists(os.path.join(HERE, fn)):
+            src = None
+            for d in ("/downloads", HERE, os.path.join(HERE, "audio")):
+                q = os.path.join(d, fn)
+                if os.path.exists(q):
+                    src = q
+                    break
+            if src:
+                shutil.copyfile(src, os.path.join(HERE, fn))
+        if os.path.exists(os.path.join(HERE, fn)):
+            clips.append(fn)
+        continue
     hits = sorted(glob.glob("/downloads/beat-%s-%02d*.mp3" % (LID, i))) \
         or sorted(glob.glob(os.path.join(HERE, "beat-%s-%02d*.mp3" % (LID, i)))) \
         or sorted(glob.glob(os.path.join(HERE, "audio", "beat-%s-%02d*.mp3" % (LID, i))))
@@ -66,6 +83,8 @@ for i in range(1, len(DATA.get("narration", {}).get("beats", [])) + 1):
         fn = "audio-%s-%02d.mp3" % (LID, i)
         shutil.copyfile(hits[0], os.path.join(HERE, fn))   # fetched per beat, not at open
         clips.append(fn)
+    elif os.path.exists(os.path.join(HERE, "audio-%s-%02d.mp3" % (LID, i))):
+        clips.append("audio-%s-%02d.mp3" % (LID, i))       # already in the repo: keep it
 
 out = TPL.replace("__TITLE__", DATA.get("title", "") + " — " + LID)
 out = out.replace("__CSS__", CSS).replace("__JS__", JS)

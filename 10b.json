@@ -11,7 +11,11 @@
  "scene": {
   "type": "poles",
   "magnet_asset": "bar-magnet.png",
-  "word_default": "أقطاب المغناطيس"
+  "word_default": "أقطاب المغناطيس",
+  "demo_assets": [
+   "nail.png",
+   "clip.png"
+  ]
  },
  "table": {
   "title": "جرّبت إيه؟",
@@ -40,7 +44,8 @@
        "pole": []
       }
      }
-    ]
+    ],
+    "audio": "audio-10b-01.mp3"
    },
    {
     "cap": "قوة غير مرئية",
@@ -48,23 +53,81 @@
     "set": {
      "word": "قوة غير مرئية"
     },
-    "steps": []
+    "steps": [],
+    "audio": "audio-10b-02.mp3"
    },
    {
     "cap": "مش كل الأجزاء زي بعض",
     "dur": 30.2,
     "set": {
-     "word": "مش كل الأجزاء زي بعض"
+     "word": "مش كل الأجزاء زي بعض",
+     "metals": "setup"
     },
-    "steps": []
+    "steps": [
+     {
+      "at": 28.6,
+      "set": {
+       "metals": "clips"
+      }
+     }
+    ],
+    "audio": "audio-10b-03.mp3"
+   },
+   {
+    "cap": "تجربة المعادن",
+    "dur": 20.93,
+    "audio": "audio-10b-11.mp3",
+    "set": {
+     "word": "تجربة المعادن",
+     "metals": "nails"
+    },
+    "steps": [
+     {
+      "at": 8.4,
+      "set": {
+       "metals": "iron",
+       "metalsDur": 4800
+      }
+     },
+     {
+      "at": 14.2,
+      "set": {
+       "metals": "copper"
+      }
+     },
+     {
+      "at": 18.2,
+      "set": {
+       "metals": "ok"
+      }
+     }
+    ]
+   },
+   {
+    "cap": "مش كل المعادن زي بعض",
+    "dur": 17.4,
+    "audio": "audio-10b-12.mp3",
+    "set": {
+     "word": "مش كل المعادن زي بعض"
+    },
+    "steps": [
+     {
+      "at": 5.0,
+      "set": {
+       "metals": "shake"
+      }
+     }
+    ]
    },
    {
     "cap": "أقطاب المغناطيس",
     "dur": 32.6,
     "set": {
-     "word": "أقطاب المغناطيس"
+     "word": "أقطاب المغناطيس",
+     "metals": "clear"
     },
-    "steps": []
+    "steps": [],
+    "audio": "audio-10b-04.mp3"
    },
    {
     "cap": "الأقطاب المختلفة تتجاذب",
@@ -79,7 +142,8 @@
        "pole": []
       }
      }
-    ]
+    ],
+    "audio": "audio-10b-05.mp3"
    },
    {
     "cap": "الأقطاب المتشابهة تتنافران",
@@ -96,7 +160,8 @@
        ]
       }
      }
-    ]
+    ],
+    "audio": "audio-10b-06.mp3"
    },
    {
     "cap": "اكتشف بنفسك",
@@ -119,7 +184,8 @@
        ]
       }
      }
-    ]
+    ],
+    "audio": "audio-10b-07.mp3"
    },
    {
     "cap": "النتائج",
@@ -127,7 +193,8 @@
     "set": {
      "word": "النتائج"
     },
-    "steps": []
+    "steps": [],
+    "audio": "audio-10b-08.mp3"
    },
    {
     "cap": "الاستنتاج واكتشف الخطأ",
@@ -142,7 +209,8 @@
        "pole": []
       }
      }
-    ]
+    ],
+    "audio": "audio-10b-09.mp3"
    },
    {
     "cap": "سلامتك أولًا والخلاصة",
@@ -150,7 +218,8 @@
     "set": {
      "word": "سلامتك أولًا والخلاصة"
     },
-    "steps": []
+    "steps": [],
+    "audio": "audio-10b-10.mp3"
    }
   ]
  },

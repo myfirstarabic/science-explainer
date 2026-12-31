@@ -69,6 +69,7 @@
   var POL = { a: null, b: null, ax: 0.26, ay: 0.40, bx: 0.80, by: 0.40, af: false, bf: false, drag: null, label: null, chips: {}, tested: {} };
   var MAG = { el: {}, magnet: null, objs: [], tested: {}, label: null, strip: null, x: 0.5, y: 0.9, drag: null, stuck: [] };
   var STAR = { el: {}, b: {}, b0: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
+  var PMET = { stage: null, sp: {}, clips: [] };
   var TMP = { magnet: null, nail: null, clip: null, label: null, strip: null, chips: {}, tested: {}, magPos: { x: 0.26, y: 0.82 }, nailPos: { x: 0.46, y: 0.50 }, clipPos: { x: 0.70, y: 0.68 }, mag: false, onNail: false, drag: null, fallT: 0 };
   /* a slim 3D minaret: plinth, tapering shaft with a moonlight rim, balcony, lantern on top */
   var MINARET_SVG = '<svg class="lmsvg" viewBox="0 0 44 88" aria-hidden="true">'
@@ -604,6 +605,7 @@
       if (set.demo) demoSet(set.demo);
     }
     if (IS_POL) {
+      if (set.metals) polMetals(set.metals, set.metalsDur);
       if (set.pole) polCase(set.pole[0] === "a", set.pole[1] === "b");
       if (set.reset) polReset();
       if (set.reset) magReset();
@@ -785,6 +787,7 @@
   function endNarration() {
     stopAll(); st.mode = "play";
     if (IS_STARS) { starsReset(); paintLine(); }
+    if (IS_POL && PMET.stage) polMetals("clear");
     scene.classList.add("play"); scene.classList.remove("narr");
     play.textContent = UI.play || "▶";
     chipReveal();
@@ -1639,6 +1642,69 @@
     var d = Math.sqrt(Math.pow((TMP.magPos.x - TMP.nailPos.x) * r.width, 2) + Math.pow((TMP.magPos.y - TMP.nailPos.y) * r.height, 2));
     if (d < 0.15 * r.height) { clearTimeout(TMP.fallT); tmpMagnetize(); }
     else if (TMP.mag) tmpRelease();
+  }
+
+  /* ---------- ١٠ب: مشهد تجربة المعادن (حديد بيتأثر، نحاس ما بيتأثرش) ---------- */
+  function polMetalsBuild() {
+    if (PMET.stage) return;
+    var g = el("div", "dmstage pmet off");
+    scene.appendChild(g); PMET.stage = g;
+    var sp = PMET.sp;
+    sp.mag = demoEl("pmmag", "bar-magnet.png", 0.50, 0.82, 104); g.appendChild(sp.mag);
+    sp.nailFe = demoEl("dmnail fe", "nail.png", 0.22, 0.40, 62); g.appendChild(sp.nailFe);
+    sp.nailCu = demoEl("dmnail cu", "nail.png", 0.78, 0.40, 62); g.appendChild(sp.nailCu);
+    sp.clips = [];
+    [[0.42, 0.30], [0.58, 0.26], [0.35, 0.50], [0.65, 0.48], [0.50, 0.18]].forEach(function (p) {
+      var c = demoEl("pmclip", "clip.png", p[0], p[1], 34);
+      g.appendChild(c); PMET.clips.push(c);
+    });
+    sp.ok = el("div", "dmres ok", "✓ الحديد بينجذب"); g.appendChild(sp.ok);
+    sp.no = el("div", "dmres no", "✗ النحاس ما بينجذش"); g.appendChild(sp.no);
+  }
+  function pmOff(e, tx, ty) {
+    var r = scene.getBoundingClientRect();
+    return { x: (tx - (+e.dataset.bx)) * r.width, y: (ty - (+e.dataset.by)) * r.height };
+  }
+  function polMetals(kind, dur) {
+    polMetalsBuild();
+    var sp = PMET.sp;
+    if (kind === "clear") { PMET.stage.classList.add("off"); scene.classList.remove("pmet-on"); return; }
+    PMET.stage.classList.remove("off");
+    scene.classList.add("pmet-on");
+    var chipsOff = function () { sp.ok.classList.remove("show"); sp.no.classList.remove("show"); };
+    var home = function () {
+      PMET.clips.forEach(function (c) { motion.reset(c); });
+      motion.reset(sp.nailFe); motion.reset(sp.nailCu); motion.reset(sp.mag);
+    };
+    if (kind === "reset") { home(); chipsOff(); return; }
+    if (kind === "setup") {
+      home(); chipsOff();
+      sp.nailFe.classList.add("off"); sp.nailCu.classList.add("off");
+      return;
+    }
+    if (kind === "nails") {
+      sp.nailFe.classList.remove("off"); sp.nailCu.classList.remove("off");
+      chipsOff();
+      return;
+    }
+    if (kind === "clips") {
+      PMET.clips.forEach(function (c, i) {
+        var tx = (i % 2) ? 0.575 : 0.425, ty = 0.74 - (i > 1 ? 0.02 : 0);
+        motion.attract(c, { x: 0, y: 0 }, pmOff(c, tx, ty), dur || (880 + i * 110), 1.8, { rot: [0, (i % 2) ? 16 : -16] });
+      });
+      return;
+    }
+    if (kind === "iron") {
+      motion.move(sp.nailFe, { x: 0, y: 0 }, pmOff(sp.nailFe, 0.36, 0.60), dur || 900, "swimming", { rot: [0, -24] });
+      return;
+    }
+    if (kind === "copper") { sp.no.classList.add("show"); return; }
+    if (kind === "ok") { sp.ok.classList.add("show"); return; }
+    if (kind === "shake") {
+      sp.nailCu.classList.add("nope");
+      setTimeout(function () { sp.nailCu.classList.remove("nope"); }, 620);
+      return;
+    }
   }
 
   /* ---------- ١٠أ: the story shows each example moving before the child plays ---------- */
