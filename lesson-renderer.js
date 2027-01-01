@@ -898,7 +898,16 @@
     nt.t0 = performance.now() - t * 1000; nt.pausedAt = 0;
     var a = AUD[i] ? getPlayer(i) : null;
     if (a) {
-      try { a.currentTime = t; } catch (e) {}
+      var put = function () { try { a.currentTime = t; } catch (e) {} };
+      put();
+      /* الملف ممكن يكون لسه بيتحمّل، فالمكان بيرجع صفر: نثبّته لحد ما يمسك */
+      var tries = 0;
+      var fix = function () {
+        if (tries++ > 30) return;
+        if (a.readyState < 1) { setTimeout(fix, 100); return; }   /* لسه بيتحمّل: استنى */
+        if (Math.abs((a.currentTime || 0) - t) > 0.5) { put(); setTimeout(fix, 120); }
+      };
+      setTimeout(fix, 60);
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () { nt.fb = true; nt.t0 = performance.now() - t * 1000; });
     } else { nt.fb = true; }
