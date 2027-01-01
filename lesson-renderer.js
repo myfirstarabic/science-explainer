@@ -724,7 +724,7 @@
         driftApply(driftT);
       }
     }
-    place(false); noteReach(); setWhen(); syncSlider();
+    place(false); noteReach(); setWhen(); syncSlider(); npPaint();
     if (pendingWord && !word.classList.contains("show")) { word.textContent = pendingWord; wordShown = pendingWord; pendingWord = null; word.classList.add("show"); }
     raf = requestAnimationFrame(loop);
   }
@@ -789,6 +789,165 @@
     var k = i + 1;
     if (k < AUD.length) { try { getPlayer(k); } catch (e) {} }
   }
+  /* ================= إعادة المقطع + شريط التقدم ================= */
+  var NP = { bar: null, fill: null, knob: null, clip: null, time: null, track: null, drag: null, durs: [], total: 0 };
+  /* المشهد يرجع لحالته الأولية الثابتة (نفس زرار «رجّع من الأول») */
+  function sceneBase() {
+    if (typeof IS_MAG !== "undefined" && IS_MAG && typeof magReset === "function") magReset();
+    if (typeof IS_POL !== "undefined" && IS_POL && typeof polReset === "function") polReset();
+    if (typeof IS_TEMP !== "undefined" && IS_TEMP && typeof tempReset === "function") tempReset();
+    if (typeof IS_CIR !== "undefined" && IS_CIR && typeof circReset === "function") circReset();
+    if (typeof IS_LAMP !== "undefined" && IS_LAMP && typeof lampReset === "function") lampReset();
+    if (typeof IS_MOTOR !== "undefined" && IS_MOTOR && typeof motorReset === "function") motorReset();
+    if (typeof IS_STARS !== "undefined" && IS_STARS && typeof starsReset === "function") starsReset();
+  }
+  /* المشهد على حالة بداية المقطع i: نلغي كل اللي قبله ونعيد تطبيقه بالترتيب */
+  function replayTo(i) {
+    sceneBase();
+    for (var k = 0; k < i; k++) {
+      var b = beats[k] || {}, ss = b.steps || [];
+      if (b.set) apply(b.set);
+      for (var j = 0; j < ss.length; j++) apply(ss[j].set);
+    }
+    if (beats[i] && beats[i].set) apply(beats[i].set);
+  }
+  function npDigits(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+  }
+  function npFmt(s) {
+    s = Math.max(0, Math.round(s || 0));
+    var m = Math.floor(s / 60), r = s % 60;
+    return npDigits(m) + ":" + (r < 10 ? "٠" : "") + npDigits(r);
+  }
+  function npBuild() {
+    if (NP.bar) return;
+    var durs = [];
+    for (var i = 0; i < beats.length; i++) durs.push(beats[i].dur || 6);
+    NP.durs = durs;
+    NP.total = durs.reduce(function (a, b) { return a + b; }, 0);
+    var bar = el("div", "nprog");
+    var head = el("div", "np-head");
+    NP.clip = el("span", "np-clip", "—");
+    NP.time = el("span", "np-time", "—");
+    head.appendChild(NP.clip); head.appendChild(NP.time);
+    var track = el("div", "np-track");
+    NP.fill = el("i", "np-fill"); NP.knob = el("i", "np-knob");
+    track.appendChild(NP.fill); track.appendChild(NP.knob);
+    var acc = 0;
+    for (var k = 0; k < durs.length - 1; k++) {
+      acc += durs[k];
+      var tk = el("span", "np-tick");
+      tk.style.left = ((acc / NP.total) * 100).toFixed(2) + "%";
+      track.appendChild(tk);
+    }
+    NP.track = track;
+    bar.appendChild(head); bar.appendChild(track);
+    NP.bar = bar;
+    app.insertBefore(bar, scene.nextSibling);
+    track.addEventListener("pointerdown", npDown);
+    if (!window.PointerEvent) {
+      track.addEventListener("touchstart", npDown, { passive: false });
+      track.addEventListener("touchmove", npMove, { passive: false });
+      track.addEventListener("touchend", npUp);
+    }
+    track.addEventListener("click", function (ev) { ev.stopPropagation(); });
+  }
+  function npShow() { if (!NP.bar) npBuild(); NP.bar.classList.remove("off"); npPaint(); }
+  function npAt(px) {
+    var r = NP.track.getBoundingClientRect();
+    var f = clamp((px - r.left) / Math.max(1, r.width), 0, 0.9999);
+    var pos = f * NP.total, acc = 0, i = 0;
+    for (; i < NP.durs.length; i++) { if (pos < acc + NP.durs[i]) break; acc += NP.durs[i]; }
+    if (i >= NP.durs.length) { i = NP.durs.length - 1; acc = NP.total - NP.durs[i]; }
+    return { i: i, t: pos - acc };
+  }
+  function npStartAt() {
+    stopAll();
+    nt.active = true; st.mode = "intro"; nt.pausedAt = 0;
+    scene.classList.remove("play"); scene.classList.add("narr");
+    pos.live = false;
+    play.textContent = UI.pause || "❚❚";
+    if (varBar) varBar.classList.add("off");
+    if (resetBtn) resetBtn.classList.add("off");
+    if (MAG.strip) MAG.strip.classList.add("off");
+    if (CIRC.strip) CIRC.strip.classList.add("off");
+    if (TMP.strip) TMP.strip.classList.add("off");
+    wakeOn();
+  }
+  function npSeek(i, t) {
+    if (!NP.bar) return;
+    if (!nt.active) npStartAt();
+    replayTo(i);
+    var b = beats[i] || {}, ss = b.steps || [], n = 0;
+    for (var j = 0; j < ss.length; j++) { if ((ss[j].at || 0) <= t) { apply(ss[j].set); n++; } }
+    nt.beat = i; nt.step = n; nt.dur = NP.durs[i]; nt.fb = false;
+    nt.t0 = performance.now() - t * 1000; nt.pausedAt = t;
+    var a = AUD[i] ? getPlayer(i) : null;
+    if (a) {
+      try { a.currentTime = t; } catch (e) {}
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { nt.fb = true; nt.t0 = performance.now() - t * 1000; });
+    } else { nt.fb = true; }
+    if (typeof warmNext === "function") warmNext(i); else if (typeof warmPlayers === "function") warmPlayers();
+    npPaint();
+  }
+  function npPaintAt(px) {
+    if (!NP.bar) return;
+    var a = npAt(px), before = 0;
+    for (var k = 0; k < a.i; k++) before += NP.durs[k];
+    var f = (before + a.t) / NP.total;
+    NP.fill.style.width = (f * 100).toFixed(2) + "%";
+    NP.knob.style.left = (f * 100).toFixed(2) + "%";
+    NP.clip.textContent = npDigits(a.i + 1) + " / " + npDigits(NP.durs.length);
+    NP.time.textContent = npFmt(before + a.t) + " / " + npFmt(NP.total);
+  }
+  function npDown(ev) {
+    if (!NP.bar) return;
+    if (ev.button != null && ev.button > 0) return;
+    if (ev.cancelable) ev.preventDefault();
+    ev.stopPropagation();
+    var px = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+    NP.drag = { x0: px, moved: 0, at: npAt(px) };
+    if (window.PointerEvent) {
+      try { NP.track.setPointerCapture(ev.pointerId); } catch (e) {}
+      NP.track.addEventListener("pointermove", npMove);
+      NP.track.addEventListener("pointerup", npUp);
+      NP.track.addEventListener("pointercancel", npUp);
+    }
+    npPaintAt(px);
+  }
+  function npMove(ev) {
+    if (!NP.drag) return;
+    if (ev.cancelable) ev.preventDefault();
+    var px = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+    if (Math.abs(px - NP.drag.x0) > 4) NP.drag.moved = 1;
+    NP.drag.at = npAt(px);
+    npPaintAt(px);
+  }
+  function npUp(ev) {
+    if (!NP.drag) return;
+    var d = NP.drag; NP.drag = null;
+    if (window.PointerEvent) {
+      NP.track.removeEventListener("pointermove", npMove);
+      NP.track.removeEventListener("pointerup", npUp);
+      NP.track.removeEventListener("pointercancel", npUp);
+    }
+    npSeek(d.at.i, d.moved ? d.at.t : 0);
+  }
+  function npPaint() {
+    if (!NP || !NP.bar || NP.bar.classList.contains("off") || NP.drag) return;
+    var i = clamp(nt.beat || 0, 0, NP.durs.length - 1);
+    var t = nt.active ? clock() : (nt.pausedAt || 0);
+    t = clamp(t, 0, NP.durs[i]);
+    var before = 0;
+    for (var k = 0; k < i; k++) before += NP.durs[k];
+    var f = NP.total ? (before + t) / NP.total : 0;
+    NP.fill.style.width = (f * 100).toFixed(2) + "%";
+    NP.knob.style.left = (f * 100).toFixed(2) + "%";
+    NP.clip.textContent = npDigits(i + 1) + " / " + npDigits(NP.durs.length);
+    NP.time.textContent = npFmt(before + t) + " / " + npFmt(NP.total);
+  }
+
   function startNarration() {
     stopAll(); st.mode = "intro"; nt.active = true; nt.beat = 0; nt.step = 0; wakeOn();
     scene.classList.remove("play"); scene.classList.add("narr");
@@ -800,6 +959,7 @@
     if (CIRC.strip) CIRC.strip.classList.add("off");
     if (TMP.strip) TMP.strip.classList.add("off");
     if (NO_MOON) hint.classList.remove("show");
+    replayTo(0); npShow();
     enterBeat(0); warmNext(0);
   }
   /* keep the phone awake while the story plays; release it when the story stops or the child leaves */
@@ -847,6 +1007,7 @@
   }
   function endNarration() {
     stopAll(); st.mode = "play";
+    if (NP.bar) { nt.pausedAt = (NP.durs[nt.beat] || 0); npPaint(); }
     if (IS_STARS) { starsReset(); paintLine(); }
     if (IS_POL && PMET.stage) polMetals("clear");
     scene.classList.add("play"); scene.classList.remove("narr");
@@ -2063,6 +2224,7 @@
     MOT.pol.innerHTML = '<span class="plus">+</span><span class="minus">&minus;</span>';
     MOT.pol.style.left = (bp.x * 100) + "%"; MOT.pol.style.top = ((bp.y - 0.150) * 100) + "%";
     scene.appendChild(MOT.pol);
+    try { motion.setBase(MOT.pol, "translate(-50%,-50%)"); } catch (e) {}
     MOT.sw = el("img", "lpsw"); MOT.sw.src = A[sceneCfg.switch_open] || ""; MOT.sw.alt = "";
     MOT.sw.style.left = (sp.x * 100) + "%"; MOT.sw.style.top = (sp.y * 100) + "%";
     scene.appendChild(MOT.sw);
