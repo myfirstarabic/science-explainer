@@ -317,6 +317,12 @@
       try { a.volume = VOL.v; } catch (e) {}
       a.addEventListener("ended", function () { if (nt.active && nt.beat === i) enterBeat(i + 1); });
       players[i] = a;
+      a.addEventListener("play", function () {
+        for (var q = 0; q < players.length; q++) {
+          var o = players[q];
+          if (o && o !== a && !o.paused) { try { o.pause(); } catch (e) {} }
+        }
+      });
     }
     if (!players[i].getAttribute("src") && AUD[i]) players[i].src = AUD[i];
     return players[i];
@@ -616,6 +622,7 @@
   var wordShown = sceneCfg.word_default || "", pendingWord = null, phaseTxt = "";
   function setWord(t) {
     if (!t || t === wordShown) return;
+    if (typeof MOT !== "undefined" && MOT.table && MOT.table.classList.contains("on")) { wordShown = t; word.classList.remove("show"); return; }
     if (NO_MOON) { wordShown = t; word.textContent = t; word.classList.add("show"); return; }
     pendingWord = t;
     word.classList.remove("show");
@@ -874,14 +881,21 @@
     if (TMP.strip) TMP.strip.classList.add("off");
     wakeOn();
   }
+  function npPauseAll() {
+    for (var i = 0; i < players.length; i++) {
+      var a = players[i];
+      if (a && !a.paused) { try { a.pause(); } catch (e) {} }
+    }
+  }
   function npSeek(i, t) {
     if (!NP.bar) return;
+    npPauseAll();                       /* مفيش صوتين شغالين مع بعض */
     if (!nt.active) npStartAt();
     replayTo(i);
     var b = beats[i] || {}, ss = b.steps || [], n = 0;
     for (var j = 0; j < ss.length; j++) { if ((ss[j].at || 0) <= t) { apply(ss[j].set); n++; } }
     nt.beat = i; nt.step = n; nt.dur = NP.durs[i]; nt.fb = false;
-    nt.t0 = performance.now() - t * 1000; nt.pausedAt = t;
+    nt.t0 = performance.now() - t * 1000; nt.pausedAt = 0;
     var a = AUD[i] ? getPlayer(i) : null;
     if (a) {
       try { a.currentTime = t; } catch (e) {}
@@ -907,7 +921,9 @@
     if (ev.cancelable) ev.preventDefault();
     ev.stopPropagation();
     var px = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
-    NP.drag = { x0: px, moved: 0, at: npAt(px) };
+    var pos = nt.active ? clock() : (nt.pausedAt || 0);
+    NP.drag = { x0: px, moved: 0, at: npAt(px), pos: pos, wasActive: !!nt.active };
+    if (nt.active) { nt.pausedAt = pos; npPauseAll(); }   /* ١) وقّف الصوت فورًا، مش إعادة */
     if (window.PointerEvent) {
       try { NP.track.setPointerCapture(ev.pointerId); } catch (e) {}
       NP.track.addEventListener("pointermove", npMove);
@@ -922,7 +938,7 @@
     var px = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
     if (Math.abs(px - NP.drag.x0) > 4) NP.drag.moved = 1;
     NP.drag.at = npAt(px);
-    npPaintAt(px);
+    npPaintAt(px);                        /* ٢) معاينة بس — مفيش صوت */
   }
   function npUp(ev) {
     if (!NP.drag) return;
@@ -932,7 +948,16 @@
       NP.track.removeEventListener("pointerup", npUp);
       NP.track.removeEventListener("pointercancel", npUp);
     }
-    npSeek(d.at.i, d.moved ? d.at.t : 0);
+    var tgt = d.moved ? d.at : { i: d.at.i, t: 0 };
+    if (d.wasActive && tgt.i === nt.beat && Math.abs(tgt.t - d.pos) < 0.4) { npResume(); return; }  /* ٥) رجع لنفس المكان */
+    npSeek(tgt.i, tgt.t);                 /* ٣) seek مرة واحدة بس */
+  }
+  function npResume() {
+    nt.pausedAt = 0;
+    var a = players[nt.beat];
+    if (!a) return;
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function () { nt.fb = true; });
   }
   function npPaint() {
     if (!NP || !NP.bar || NP.bar.classList.contains("off") || NP.drag) return;
@@ -2254,17 +2279,17 @@
     motorWire("bot", 0.19, 0.788, 0.15, 0.014);
     motorWire("bot", 0.50, 0.788, 0.10, 0.014);
     motorWire("bot", 0.79, 0.788, 0.09, 0.014);
-    motorWire("ret", 0.899, 0.234, 0.012, 0.556);
-    motorWire("ret", 0.14, 0.234, 0.012, 0.316);
-    motorWire("ret", 0.134, 0.234, 0.416, 0.014);
-    motorWire("ret", 0.546, 0.234, 0.365, 0.014);
+    motorWire("ret", 0.899, 0.285, 0.012, 0.505);
+    motorWire("ret", 0.14, 0.285, 0.012, 0.265);
+    motorWire("ret", 0.134, 0.285, 0.416, 0.014);
+    motorWire("ret", 0.546, 0.285, 0.365, 0.014);
     /* طرفي الجلفانومتر */
     motorWire("ret", 0.300, 0.500, 0.008, 0.288);
     motorWire("ret", 0.380, 0.500, 0.008, 0.288);
     MOT.label = el("div", "mgtip"); scene.appendChild(MOT.label);
     /* أسهم التيار */
     MOT.arrows = [];
-    [[0.26, 0.788, 0], [0.55, 0.788, 0], [0.905, 0.50, 90], [0.30, 0.234, 180]].forEach(function (a) {
+    [[0.26, 0.788, 0], [0.55, 0.788, 0], [0.905, 0.50, 90], [0.30, 0.285, 180]].forEach(function (a) {
       var r = el("div", "lmarrow");
       r.style.left = (a[0] * 100) + "%"; r.style.top = (a[1] * 100) + "%";
       r.style.transform = "translate(-50%,-50%) rotate(" + a[2] + "deg)";
@@ -2317,6 +2342,7 @@
     var tp = lampPos("tip_pos", 0.5, 0.22);
     MOT.label.textContent = txt || "";
     MOT.label.className = txt ? ("mgtip on " + (cls || "")) : "mgtip";
+    MOT.label.style.display = (txt && MOT.table && MOT.table.classList.contains("on")) ? "none" : "";
     MOT.label.style.left = (tp.x * 100) + "%";
     MOT.label.style.top = (tp.y * 100) + "%";
   }
@@ -2374,7 +2400,7 @@
     if (kind === "fan") { motion.impact(MOT.mot, "bounce"); motorTip("المحرك بيلف المروحة", "warn"); return; }
     if (kind === "lamp") { motorBulb(true); motion.impact(MOT.bulb, "bounce"); motorTip("المصباح بينوّر في الحالتين", "ok"); return; }
     if (kind === "arrows") { MOT.arrows.forEach(function (a) { a.classList.add("on"); }); motorTip("التيار من الموجب (+) للسالب (−)", "warn"); return; }
-    if (kind === "table") { MOT.table.classList.add("on"); if (MOT.tip) MOT.tip.style.display = "none"; return; }
+    if (kind === "table") { MOT.table.classList.add("on"); if (MOT.label) MOT.label.style.display = "none"; try { word.classList.remove("show"); } catch (e) {} return; }
   }
 
   /* ---------- ١٠ب: مشهد تجربة المعادن (حديد بيتأثر، نحاس ما بيتأثرش) ---------- */

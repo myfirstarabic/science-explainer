@@ -110,7 +110,7 @@ data = {
         "gal_pos": {"x": 0.34, "y": 0.42},
         "socket_pos": {"x": 0.90, "y": 0.735},
         "bulb_pos": {"x": 0.90, "y": 0.60},
-        "tip_pos": {"x": 0.5, "y": 0.168},
+        "tip_pos": {"x": 0.5, "y": 0.178},
     },
     "stepper": [{"label": "١", "icon": "ic1.png"}, {"label": "٢", "icon": "ic2.png"},
                 {"label": "٣", "icon": "ic3.png"}, {"label": "٤", "icon": "ic4.png"},
