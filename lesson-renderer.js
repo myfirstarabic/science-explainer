@@ -65,13 +65,15 @@
   var IS_TEMP = sceneCfg.type === "temp";
   var IS_CIR = sceneCfg.type === "circuit";
   var IS_LAMP = sceneCfg.type === "lamp";
-  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP;
+  var IS_MOTOR = sceneCfg.type === "motor";
+  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP || IS_MOTOR;
   var motion = new NaturalMotionEngine();   /* كل حركة في المشاهد بتمشي من هنا */
   var DEMO = { box: null, on: null, sp: {} };
   var POL = { a: null, b: null, ax: 0.26, ay: 0.40, bx: 0.80, by: 0.40, af: false, bf: false, drag: null, label: null, chips: {}, tested: {} };
   var MAG = { el: {}, magnet: null, objs: [], tested: {}, label: null, strip: null, x: 0.5, y: 0.9, drag: null, stuck: [] };
   var STAR = { el: {}, b: {}, b0: {}, lines: {}, groups: [], chips: {}, from: null, temp: null, svg: null, beltEl: null, base: {}, card: null, driftDrag: null };
   var PMET = { stage: null, sp: {}, clips: [] };
+  var MOT = { bat: null, sw: null, mot: null, fan: null, gal: null, needle: null, dial: null, pol: null, sock: null, bulb: null, wires: [], arrows: [], label: null, table: null, closed: false, rev: false };
   var LAMP = { bat: null, sw: null, sock: null, bulb: null, wires: [], broken: false, on: false, label: null, stage: null };
   var CIRC = { el: {}, objs: [], gap: { x: 0.5, y: 0.44 }, inGap: null, lamp: null, wires: [], strip: null, chips: {}, tested: {}, drag: null, label: null };
   var TMP = { magnet: null, nail: null, clip: null, label: null, strip: null, chips: {}, tested: {}, magPos: { x: 0.26, y: 0.82 }, nailPos: { x: 0.46, y: 0.50 }, clipPos: { x: 0.70, y: 0.68 }, mag: false, onNail: false, drag: null, fallT: 0 };
@@ -140,6 +142,7 @@
   if (IS_TEMP) tempInit();
   if (IS_CIR) circInit();
   if (IS_LAMP) lampInit();
+  if (IS_MOTOR) motorInit();
 
   /* ---------- the two modes: «الليلة» / «الشهر» ---------- */
   var MODES = UI.modes || {}, MC = sceneCfg.modes || {};
@@ -222,7 +225,7 @@
   }
   var resetBtn = null;
   function buildReset() {
-    if (!(IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP)) return;
+    if (!(IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP || IS_MOTOR)) return;
     resetBtn = el("button", "cta ghost reset", UI.reset || "رجّع من الأول");
     resetBtn.addEventListener("click", function () {
       if (IS_MAG) magReset();
@@ -230,6 +233,7 @@
       if (IS_TEMP) tempReset();
       if (IS_CIR) circReset();
       if (IS_LAMP) lampReset();
+      if (IS_MOTOR) motorReset();
     });
     card.insertBefore(resetBtn, cta);
     resetBtn.classList.add("off");
@@ -413,6 +417,18 @@
   }
   function paintLine() {
     if (!liveLine) return;
+    if (IS_MOTOR) {
+      var m1 = UI.motor_word || "المفتاح والمروحة";
+      var m3 = !MOT.closed ? (UI.motor_off_hint || "✗ المفتاح مفتوح — مفيش تيار")
+        : (MOT.rev ? (UI.motor_rev_hint || "⟲ الاتجاه اتقلب") : (UI.motor_on_hint || "✓ التيار بيمشي"));
+      var w1 = liveLine.querySelector(".lv-night"), w2 = liveLine.querySelector(".lv-time"), w3 = liveLine.querySelector(".lv-h");
+      if (w1 && w1.textContent !== m1) w1.textContent = m1;
+      if (w2 && w2.textContent !== "") w2.textContent = "";
+      if (w3 && w3.textContent !== m3) w3.textContent = m3;
+      Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
+      if (liveProg) liveProg.textContent = "";
+      return;
+    }
     if (IS_LAMP) {
       var L1 = UI.lamp_word || "المفتاح واللمبة";
       var L3 = LAMP.on ? (UI.lamp_on_hint || "✓ المسار كامل — اللمبة نوّرت")
@@ -649,6 +665,10 @@
     if (IS_LAMP) {
       if (set.lamp) lampCase(set.lamp);
       if (set.reset) lampReset();
+    }
+    if (IS_MOTOR) {
+      if (set.motor) motorCase(set.motor);
+      if (set.reset) motorReset();
     }
     if (IS_TEMP) {
       if (set.tmp) tempCase(set.tmp);
@@ -2017,6 +2037,182 @@
     lampWires(false);
     lampLamp(false);
     lampTip("", "");
+  }
+
+  /* ---------- ١٢أ: التيار الكهربي والمحركات ---------- */
+  function motorWire(cls, x, y, w, h) {
+    var d = el("div", "lpw " + cls);
+    d.style.left = (x * 100) + "%"; d.style.top = (y * 100) + "%";
+    d.style.width = (w * 100) + "%"; d.style.height = (h * 100) + "%";
+    scene.appendChild(d); MOT.wires.push(d);
+    return d;
+  }
+  function motorInit() {
+    scene.classList.add("motor");
+    scene.appendChild(el("div", "desk"));
+    var bp = lampPos("battery_pos", 0.13, 0.74);
+    var sp = lampPos("switch_pos", 0.42, 0.80);
+    var mp = lampPos("motor_pos", 0.70, 0.74);
+    var gp = lampPos("gal_pos", 0.34, 0.42);
+    var kp = lampPos("socket_pos", 0.90, 0.74);
+    var lp = lampPos("bulb_pos", 0.90, 0.595);
+    MOT.bat = el("img", "lmbat"); MOT.bat.src = A[sceneCfg.battery] || ""; MOT.bat.alt = "";
+    MOT.bat.style.left = (bp.x * 100) + "%"; MOT.bat.style.top = (bp.y * 100) + "%";
+    scene.appendChild(MOT.bat);
+    MOT.pol = el("div", "lmpol");
+    MOT.pol.innerHTML = '<span class="plus">+</span><span class="minus">&minus;</span>';
+    MOT.pol.style.left = (bp.x * 100) + "%"; MOT.pol.style.top = ((bp.y - 0.150) * 100) + "%";
+    scene.appendChild(MOT.pol);
+    MOT.sw = el("img", "lpsw"); MOT.sw.src = A[sceneCfg.switch_open] || ""; MOT.sw.alt = "";
+    MOT.sw.style.left = (sp.x * 100) + "%"; MOT.sw.style.top = (sp.y * 100) + "%";
+    scene.appendChild(MOT.sw);
+    MOT.mot = el("div", "lmmot");
+    MOT.mot.style.left = (mp.x * 100) + "%"; MOT.mot.style.top = (mp.y * 100) + "%";
+    MOT.fan = el("div", "lmfan");
+    for (var b = 0; b < 4; b++) { var bl = el("div", "lmblade b" + b); MOT.fan.appendChild(bl); }
+    MOT.fan.appendChild(el("div", "lmhub"));
+    MOT.mot.appendChild(MOT.fan);
+    MOT.mot.appendChild(el("div", "lmbody"));
+    scene.appendChild(MOT.mot);
+    MOT.gal = el("div", "lmgal");
+    MOT.gal.style.left = (gp.x * 100) + "%"; MOT.gal.style.top = (gp.y * 100) + "%";
+    MOT.dial = el("div", "lmdial");
+    MOT.needle = el("div", "lmneedle");
+    MOT.dial.appendChild(MOT.needle);
+    MOT.gal.appendChild(MOT.dial);
+    MOT.gal.appendChild(el("div", "lmg")).textContent = "G";
+    scene.appendChild(MOT.gal);
+    MOT.sock = el("img", "lpsock"); MOT.sock.src = A[sceneCfg.socket] || ""; MOT.sock.alt = "";
+    MOT.sock.style.left = (kp.x * 100) + "%"; MOT.sock.style.top = (kp.y * 100) + "%";
+    scene.appendChild(MOT.sock);
+    MOT.bulb = el("img", "lpbulb"); MOT.bulb.src = A[sceneCfg.lamp] || ""; MOT.bulb.alt = "";
+    MOT.bulb.style.left = (lp.x * 100) + "%"; MOT.bulb.style.top = (lp.y * 100) + "%";
+    scene.appendChild(MOT.bulb);
+    /* مسار واحد: بطارية ← مفتاح ← محرك ← مصباح ← راجع للبطارية */
+    motorWire("bot", 0.19, 0.788, 0.15, 0.014);
+    motorWire("bot", 0.50, 0.788, 0.10, 0.014);
+    motorWire("bot", 0.79, 0.788, 0.09, 0.014);
+    motorWire("ret", 0.899, 0.234, 0.012, 0.556);
+    motorWire("ret", 0.14, 0.234, 0.012, 0.316);
+    motorWire("ret", 0.134, 0.234, 0.416, 0.014);
+    motorWire("ret", 0.546, 0.234, 0.365, 0.014);
+    /* طرفي الجلفانومتر */
+    motorWire("ret", 0.300, 0.500, 0.008, 0.288);
+    motorWire("ret", 0.380, 0.500, 0.008, 0.288);
+    MOT.label = el("div", "mgtip"); scene.appendChild(MOT.label);
+    /* أسهم التيار */
+    MOT.arrows = [];
+    [[0.26, 0.788, 0], [0.55, 0.788, 0], [0.905, 0.50, 90], [0.30, 0.234, 180]].forEach(function (a) {
+      var r = el("div", "lmarrow");
+      r.style.left = (a[0] * 100) + "%"; r.style.top = (a[1] * 100) + "%";
+      r.style.transform = "translate(-50%,-50%) rotate(" + a[2] + "deg)";
+      scene.appendChild(r); MOT.arrows.push(r);
+    });
+    /* جدول المقارنة */
+    MOT.table = el("div", "lmtable");
+    MOT.table.innerHTML = '<div class="r"><b>الجلفانومتر</b><span class="y">✓ بيتأثر</span></div>'
+      + '<div class="r"><b>المحرك</b><span class="y">✓ بيتأثر</span></div>'
+      + '<div class="r"><b>المصباح</b><span class="n">✗ ما بيتأثرش</span></div>';
+    scene.appendChild(MOT.table);
+    motion.setBase(MOT.bat, "translate(-50%,-50%)");
+    motion.setBase(MOT.sw, "translate(-50%,-50%)");
+    motion.setBase(MOT.sock, "translate(-50%,-50%)");
+    motion.setBase(MOT.bulb, "translate(-50%,-50%)");
+    motion.setBase(MOT.mot, "translate(-50%,-50%)");
+    motion.setBase(MOT.gal, "translate(-50%,-50%)");
+    /* لمس: المفتاح + البطارية */
+    MOT.swHit = el("div", "lpswhit");
+    MOT.swHit.style.left = (sp.x * 100) + "%"; MOT.swHit.style.top = (sp.y * 100) + "%";
+    MOT.swHit.style.width = "34%"; MOT.swHit.style.height = "22%";
+    scene.appendChild(MOT.swHit);
+    MOT.swHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); motorTapSwitch(); });
+    MOT.batHit = el("div", "lmbathit");
+    MOT.batHit.style.left = (bp.x * 100) + "%"; MOT.batHit.style.top = (bp.y * 100) + "%";
+    MOT.batHit.style.width = "26%"; MOT.batHit.style.height = "26%";
+    scene.appendChild(MOT.batHit);
+    MOT.batHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); motorTapBattery(); });
+  }
+  function motorWires(on) { MOT.wires.forEach(function (w) { w.classList.toggle("hot", !!on); }); }
+  function motorFan(dir) {
+    MOT.fan.className = "lmfan" + (dir > 0 ? " spin" : (dir < 0 ? " spinrev" : ""));
+  }
+  function motorNeedle(side) {
+    MOT.needle.className = "lmneedle" + (side > 0 ? " right" : (side < 0 ? " left" : ""));
+  }
+  function motorBulb(on) {
+    MOT.bulb.src = A[on ? (sceneCfg.lamp_on || sceneCfg.lamp) : sceneCfg.lamp] || "";
+    scene.classList.toggle("lit", !!on);
+  }
+  function motorSwitchImg(closed) {
+    MOT.sw.src = A[closed ? sceneCfg.switch_closed : sceneCfg.switch_open] || "";
+    motion.impact(MOT.sw, "bounce");
+  }
+  function motorPol(reversed) {
+    MOT.pol.classList.toggle("rev", !!reversed);
+    motion.impact(MOT.pol, "bounce");
+  }
+  function motorTip(txt, cls) {
+    var tp = lampPos("tip_pos", 0.5, 0.22);
+    MOT.label.textContent = txt || "";
+    MOT.label.className = txt ? ("mgtip on " + (cls || "")) : "mgtip";
+    MOT.label.style.left = (tp.x * 100) + "%";
+    MOT.label.style.top = (tp.y * 100) + "%";
+  }
+  function motorSync() {
+    var on = !!MOT.closed;
+    motorWires(on);
+    motorFan(on ? (MOT.rev ? -1 : 1) : 0);
+    motorNeedle(on ? (MOT.rev ? -1 : 1) : 0);
+    motorBulb(on);
+    if (!on) motorTip("✗ المفتاح مفتوح — مفيش تيار", "no");
+    else if (MOT.rev) motorTip("⟲ عكسنا التوصيل — الاتجاه اتقلب", "warn");
+    else motorTip("✓ التيار بيمشي — المروحة بتدور", "ok");
+    try { paintLine(); } catch (e) {}
+  }
+  function motorTapSwitch() {
+    if (nt.active) return;
+    MOT.closed = !MOT.closed;
+    motorSwitchImg(MOT.closed);
+    motorSync();
+  }
+  function motorTapBattery() {
+    if (nt.active) return;
+    MOT.rev = !MOT.rev;
+    motorPol(MOT.rev);
+    if (MOT.closed) motorSync();
+    else motorTip(MOT.rev ? "البطارية معكوسة: − و +" : "البطارية: + و −", "warn");
+  }
+  function motorReset() {
+    MOT.closed = false; MOT.rev = false;
+    MOT.wires.forEach(function (w) { w.classList.remove("hot"); });
+    if (MOT.sw) MOT.sw.src = A[sceneCfg.switch_open] || "";
+    motorFan(0); motorNeedle(0); motorBulb(false);
+    if (MOT.pol) MOT.pol.classList.remove("rev");
+    MOT.arrows.forEach(function (a) { a.classList.remove("on"); });
+    MOT.table.classList.remove("on");
+    motorTip("", "");
+    try { paintLine(); } catch (e) {}
+  }
+  function motorCase(kind) {
+    if (kind === "clear") { motorReset(); return; }
+    if (kind === "on" || kind === "closed") {
+      MOT.closed = true; MOT.rev = false;
+      motorSwitchImg(true); motorPol(false); motorSync(); return;
+    }
+    if (kind === "rev") {
+      MOT.closed = true; MOT.rev = true;
+      motorSwitchImg(true); motorPol(true); motorSync(); return;
+    }
+    if (kind === "off" || kind === "open") {
+      MOT.closed = false; motorSwitchImg(false); motorSync(); return;
+    }
+    if (kind === "sw") { motion.impact(MOT.sw, "bounce"); motorTip("المفتاح بيفتح ويقفل المسار", "warn"); return; }
+    if (kind === "bat") { motion.impact(MOT.bat, "bounce"); motorTip("البطارية: + و −", "warn"); return; }
+    if (kind === "gal") { motion.impact(MOT.gal, "bounce"); motorTip("الجلفانومتر: اتجاه وشدة التيار", "warn"); return; }
+    if (kind === "fan") { motion.impact(MOT.mot, "bounce"); motorTip("المحرك بيلف المروحة", "warn"); return; }
+    if (kind === "lamp") { motorBulb(true); motion.impact(MOT.bulb, "bounce"); motorTip("المصباح بينوّر في الحالتين", "ok"); return; }
+    if (kind === "arrows") { MOT.arrows.forEach(function (a) { a.classList.add("on"); }); motorTip("التيار من الموجب (+) للسالب (−)", "warn"); return; }
+    if (kind === "table") { MOT.table.classList.add("on"); if (MOT.tip) MOT.tip.style.display = "none"; return; }
   }
 
   /* ---------- ١٠ب: مشهد تجربة المعادن (حديد بيتأثر، نحاس ما بيتأثرش) ---------- */
