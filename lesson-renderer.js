@@ -1969,7 +1969,7 @@
     if (kind === "bat") { motion.impact(LAMP.bat, "bounce"); lampTip("البطارية = مصدر الكهرباء", "warn"); return; }
     if (kind === "sw") { lampSwitch(true); setTimeout(function () { lampSwitch(false); }, 900); lampTip("المفتاح بيتحكم: قفل = شغل، فتح = وقف", "warn"); return; }
     if (kind === "wire") { lampWires(true); setTimeout(function () { lampWires(LAMP.on); }, 1100); lampTip("الأسلاك = طريق التيار", "warn"); return; }
-    if (kind === "device") { lampLamp(true); setTimeout(function () { lampLamp(false); }, 1100); lampTip("الجهاز = المصباح", "warn"); return; }
+    if (kind === "device") { lampSwitch(true); lampWires(true); lampLamp(true); lampTip("الجهاز = المصباح", "warn"); setTimeout(function () { lampLamp(false); lampWires(false); lampSwitch(false); }, 1600); return; }
   }
   function lampReset() {
     LAMP.broken = false;
