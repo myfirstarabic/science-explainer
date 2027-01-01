@@ -455,6 +455,8 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .lpw.hot{background:linear-gradient(180deg,#F2C75C,#D9A63A);box-shadow:0 0 9px rgba(242,199,92,.85)}
 .lpbat{position:absolute;width:56px;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 .lpsw{position:absolute;width:96px;transform:translate(-50%,-50%);z-index:4;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+.lpswhit{position:absolute;transform:translate(-50%,-50%);z-index:6;background:rgba(0,0,0,0);-webkit-tap-highlight-color:transparent;cursor:pointer}
+.lpwhit{position:absolute;z-index:6;background:rgba(0,0,0,0);-webkit-tap-highlight-color:transparent;cursor:pointer}
 .lpsock{position:absolute;width:64px;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
 .lpbulb{position:absolute;height:104px;width:auto;transform:translate(-50%,-50%);z-index:5;
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:filter .35s ease}

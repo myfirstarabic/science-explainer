@@ -1905,6 +1905,17 @@
     motion.setBase(LAMP.sw, "translate(-50%,-50%)");
     motion.setBase(LAMP.sock, "translate(-50%,-50%)");
     motion.setBase(LAMP.bulb, "translate(-50%,-50%)");
+    /* مساحة لمس واسعة للمفتاح والسلك — التاتش على الموبايل محتاج مساحة أكبر من الرسمة */
+    LAMP.swHit = el("div", "lpswhit");
+    LAMP.swHit.style.left = (sp.x * 100) + "%"; LAMP.swHit.style.top = (sp.y * 100) + "%";
+    LAMP.swHit.style.width = "36%"; LAMP.swHit.style.height = "22%";
+    scene.appendChild(LAMP.swHit);
+    LAMP.swHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); lampTapSwitch(); });
+    LAMP.wireHit = el("div", "lpwhit");
+    LAMP.wireHit.style.left = "46%"; LAMP.wireHit.style.top = "17%";
+    LAMP.wireHit.style.width = "22%"; LAMP.wireHit.style.height = "12%";
+    scene.appendChild(LAMP.wireHit);
+    LAMP.wireHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); lampTapWire(); });
   }
   function lampWires(on) {
     LAMP.wires.forEach(function (w) { w.classList.toggle("hot", !!on); });
@@ -1916,6 +1927,7 @@
     if (LAMP.bulb) LAMP.bulb.src = A[on ? (sceneCfg.lamp_on || sceneCfg.lamp) : sceneCfg.lamp] || "";
   }
   function lampSwitch(closed) {
+    LAMP.closed = !!closed;
     if (!LAMP.sw) return;
     LAMP.sw.src = A[closed ? sceneCfg.switch_closed : sceneCfg.switch_open] || "";
     motion.impact(LAMP.sw, "bounce");
@@ -1927,6 +1939,31 @@
     LAMP.label.className = txt ? ("mgtip on " + cls) : "mgtip";
     LAMP.label.style.left = (tp.x * 100) + "%";
     LAMP.label.style.top = (tp.y * 100) + "%";
+  }
+  function lampTapSwitch() {
+    if (nt.active) return;
+    lampSwitch(!LAMP.closed);
+    lampSync();
+  }
+  function lampTapWire() {
+    if (nt.active) return;
+    LAMP.broken = !LAMP.broken;
+    if (LAMP.broken) {
+      if (LAMP.topB) { LAMP.topB.style.opacity = "0"; LAMP.topB.style.display = "none"; }
+      if (LAMP.topA) LAMP.topA.style.width = "36%";
+    } else {
+      if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
+      if (LAMP.topA) LAMP.topA.style.width = "41.6%";
+    }
+    lampSync();
+  }
+  function lampSync() {
+    var on = !!LAMP.closed && !LAMP.broken;
+    lampWires(on); lampLamp(on);
+    if (on) lampTip("✓ المسار كامل — اللمبة نوّرت", "ok");
+    else if (LAMP.broken) lampTip("✗ السلك مقطوع — المسار غير مكتمل", "no");
+    else lampTip("✗ المفتاح مفتوح — المسار غير مكتمل", "no");
+    try { paintLine(); } catch (e) {}
   }
   function lampCase(kind) {
     if (kind === "clear") { lampReset(); return; }
@@ -1975,6 +2012,7 @@
     LAMP.broken = false;
     if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
     if (LAMP.topA) LAMP.topA.style.width = "41.6%";
+    LAMP.closed = false;
     if (LAMP.sw) LAMP.sw.src = A[sceneCfg.switch_open] || "";
     lampWires(false);
     lampLamp(false);

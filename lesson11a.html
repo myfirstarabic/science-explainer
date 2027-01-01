@@ -462,6 +462,8 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .lpw.hot{background:linear-gradient(180deg,#F2C75C,#D9A63A);box-shadow:0 0 9px rgba(242,199,92,.85)}
 .lpbat{position:absolute;width:56px;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 .lpsw{position:absolute;width:96px;transform:translate(-50%,-50%);z-index:4;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
+.lpswhit{position:absolute;transform:translate(-50%,-50%);z-index:6;background:rgba(0,0,0,0);-webkit-tap-highlight-color:transparent;cursor:pointer}
+.lpwhit{position:absolute;z-index:6;background:rgba(0,0,0,0);-webkit-tap-highlight-color:transparent;cursor:pointer}
 .lpsock{position:absolute;width:64px;transform:translate(-50%,-50%);z-index:3;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5))}
 .lpbulb{position:absolute;height:104px;width:auto;transform:translate(-50%,-50%);z-index:5;
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));transition:filter .35s ease}
@@ -2703,6 +2705,17 @@ class NaturalMotionEngine {
     motion.setBase(LAMP.sw, "translate(-50%,-50%)");
     motion.setBase(LAMP.sock, "translate(-50%,-50%)");
     motion.setBase(LAMP.bulb, "translate(-50%,-50%)");
+    /* مساحة لمس واسعة للمفتاح والسلك — التاتش على الموبايل محتاج مساحة أكبر من الرسمة */
+    LAMP.swHit = el("div", "lpswhit");
+    LAMP.swHit.style.left = (sp.x * 100) + "%"; LAMP.swHit.style.top = (sp.y * 100) + "%";
+    LAMP.swHit.style.width = "36%"; LAMP.swHit.style.height = "22%";
+    scene.appendChild(LAMP.swHit);
+    LAMP.swHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); lampTapSwitch(); });
+    LAMP.wireHit = el("div", "lpwhit");
+    LAMP.wireHit.style.left = "46%"; LAMP.wireHit.style.top = "17%";
+    LAMP.wireHit.style.width = "22%"; LAMP.wireHit.style.height = "12%";
+    scene.appendChild(LAMP.wireHit);
+    LAMP.wireHit.addEventListener("pointerdown", function (ev) { ev.preventDefault(); ev.stopPropagation(); lampTapWire(); });
   }
   function lampWires(on) {
     LAMP.wires.forEach(function (w) { w.classList.toggle("hot", !!on); });
@@ -2714,6 +2727,7 @@ class NaturalMotionEngine {
     if (LAMP.bulb) LAMP.bulb.src = A[on ? (sceneCfg.lamp_on || sceneCfg.lamp) : sceneCfg.lamp] || "";
   }
   function lampSwitch(closed) {
+    LAMP.closed = !!closed;
     if (!LAMP.sw) return;
     LAMP.sw.src = A[closed ? sceneCfg.switch_closed : sceneCfg.switch_open] || "";
     motion.impact(LAMP.sw, "bounce");
@@ -2725,6 +2739,31 @@ class NaturalMotionEngine {
     LAMP.label.className = txt ? ("mgtip on " + cls) : "mgtip";
     LAMP.label.style.left = (tp.x * 100) + "%";
     LAMP.label.style.top = (tp.y * 100) + "%";
+  }
+  function lampTapSwitch() {
+    if (nt.active) return;
+    lampSwitch(!LAMP.closed);
+    lampSync();
+  }
+  function lampTapWire() {
+    if (nt.active) return;
+    LAMP.broken = !LAMP.broken;
+    if (LAMP.broken) {
+      if (LAMP.topB) { LAMP.topB.style.opacity = "0"; LAMP.topB.style.display = "none"; }
+      if (LAMP.topA) LAMP.topA.style.width = "36%";
+    } else {
+      if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
+      if (LAMP.topA) LAMP.topA.style.width = "41.6%";
+    }
+    lampSync();
+  }
+  function lampSync() {
+    var on = !!LAMP.closed && !LAMP.broken;
+    lampWires(on); lampLamp(on);
+    if (on) lampTip("✓ المسار كامل — اللمبة نوّرت", "ok");
+    else if (LAMP.broken) lampTip("✗ السلك مقطوع — المسار غير مكتمل", "no");
+    else lampTip("✗ المفتاح مفتوح — المسار غير مكتمل", "no");
+    try { paintLine(); } catch (e) {}
   }
   function lampCase(kind) {
     if (kind === "clear") { lampReset(); return; }
@@ -2773,6 +2812,7 @@ class NaturalMotionEngine {
     LAMP.broken = false;
     if (LAMP.topB) { LAMP.topB.style.opacity = "1"; LAMP.topB.style.display = ""; }
     if (LAMP.topA) LAMP.topA.style.width = "41.6%";
+    LAMP.closed = false;
     if (LAMP.sw) LAMP.sw.src = A[sceneCfg.switch_open] || "";
     lampWires(false);
     lampLamp(false);
