@@ -523,3 +523,15 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 0%,var(--c-bg-1) 0%,#07
 .np-fill{position:absolute;left:0;top:0;bottom:0;border-radius:12px;background:linear-gradient(90deg,#2fbf8f,#4fe0ad);width:0;pointer-events:none}
 .np-tick{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;background:rgba(0,0,0,.55);border-radius:1px;pointer-events:none}
 .np-knob{position:absolute;top:50%;left:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45);pointer-events:none}
+
+/* ---------- ١٢ب: التوصيل على التوالي ---------- */
+.lmfan.fast{animation-duration:.5s}
+.lmneedle.right.big{transform:rotate(52deg)}
+.lmneedle.left.big{transform:rotate(-52deg)}
+.series .lmbat2{position:absolute;transform:translate(-50%,-50%);width:78px;z-index:5;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5));opacity:0;transition:opacity .3s}
+.series .lmbat2.on{opacity:1}
+.series .lmgal2{position:absolute;transform:translate(-50%,-50%);width:88px;height:58px;z-index:4}
+.series .lmmot2{position:absolute;transform:translate(-50%,-50%);width:64px;height:40px;border-radius:10px;background:linear-gradient(180deg,#cfd8dd,#96a4ad);box-shadow:0 6px 12px rgba(0,0,0,.45);z-index:4}
+.series .lmmot2 .lmfan{top:-30px}
+@keyframes lpflow{0%{box-shadow:0 0 6px rgba(242,199,92,.5)}50%{box-shadow:0 0 16px rgba(242,199,92,1)}100%{box-shadow:0 0 6px rgba(242,199,92,.5)}}
+.lpw.flow{animation:lpflow 1.15s ease-in-out infinite}

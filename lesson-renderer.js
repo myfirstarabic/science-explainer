@@ -66,7 +66,8 @@
   var IS_CIR = sceneCfg.type === "circuit";
   var IS_LAMP = sceneCfg.type === "lamp";
   var IS_MOTOR = sceneCfg.type === "motor";
-  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP || IS_MOTOR;
+  var IS_SERIES = sceneCfg.type === "series";
+  var NO_MOON = IS_STARS || IS_MAG || IS_POL || IS_TEMP || IS_CIR || IS_LAMP || IS_MOTOR || IS_SERIES;
   var motion = new NaturalMotionEngine();   /* كل حركة في المشاهد بتمشي من هنا */
   var DEMO = { box: null, on: null, sp: {} };
   var POL = { a: null, b: null, ax: 0.26, ay: 0.40, bx: 0.80, by: 0.40, af: false, bf: false, drag: null, label: null, chips: {}, tested: {} };
@@ -143,6 +144,7 @@
   if (IS_CIR) circInit();
   if (IS_LAMP) lampInit();
   if (IS_MOTOR) motorInit();
+  if (IS_SERIES) seriesInit();
 
   /* ---------- the two modes: «الليلة» / «الشهر» ---------- */
   var MODES = UI.modes || {}, MC = sceneCfg.modes || {};
@@ -234,6 +236,7 @@
       if (IS_CIR) circReset();
       if (IS_LAMP) lampReset();
       if (IS_MOTOR) motorReset();
+      if (IS_SERIES) seriesReset();
     });
     card.insertBefore(resetBtn, cta);
     resetBtn.classList.add("off");
@@ -431,6 +434,18 @@
       if (w1 && w1.textContent !== m1) w1.textContent = m1;
       if (w2 && w2.textContent !== "") w2.textContent = "";
       if (w3 && w3.textContent !== m3) w3.textContent = m3;
+      Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
+      if (liveProg) liveProg.textContent = "";
+      return;
+    }
+    if (IS_SERIES) {
+      var s1 = "بطاريات ومروحة";
+      var s3 = !SER || !SER.closed ? "✗ المفتاح مفتوح — مفيش تيار"
+        : (SER.count > 1 ? "✓ بطاريتين على التوالي — أسرع" : "✓ بطارية واحدة — بطيئة");
+      var z1 = liveLine.querySelector(".lv-night"), z2 = liveLine.querySelector(".lv-time"), z3 = liveLine.querySelector(".lv-h");
+      if (z1 && z1.textContent !== s1) z1.textContent = s1;
+      if (z2 && z2.textContent !== "") z2.textContent = "";
+      if (z3 && z3.textContent !== s3) z3.textContent = s3;
       Array.prototype.slice.call(liveLine.querySelectorAll(".lv-dot")).forEach(function (d) { d.style.display = "none"; });
       if (liveProg) liveProg.textContent = "";
       return;
@@ -677,6 +692,14 @@
       if (set.motor) motorCase(set.motor);
       if (set.reset) motorReset();
     }
+    if (IS_SERIES) {
+      if (set.sw) seriesSwitch(set.sw === "on" || set.sw === "closed");
+      if (set.series) seriesCount(set.series === "two" ? 2 : 1);
+      if (set.layout) seriesLayout(set.layout);
+      if (set.paths) seriesPaths(set.paths);
+      if (set.hint) seriesTip(set.hint, "warn");
+      if (set.reset) seriesReset();
+    }
     if (IS_TEMP) {
       if (set.tmp) tempCase(set.tmp);
       if (set.reset) tempReset();
@@ -806,6 +829,7 @@
     if (typeof IS_CIR !== "undefined" && IS_CIR && typeof circReset === "function") circReset();
     if (typeof IS_LAMP !== "undefined" && IS_LAMP && typeof lampReset === "function") lampReset();
     if (typeof IS_MOTOR !== "undefined" && IS_MOTOR && typeof motorReset === "function") motorReset();
+    if (typeof IS_SERIES !== "undefined" && IS_SERIES && typeof seriesReset === "function") seriesReset();
     if (typeof IS_STARS !== "undefined" && IS_STARS && typeof starsReset === "function") starsReset();
   }
   /* المشهد على حالة بداية المقطع i: نلغي كل اللي قبله ونعيد تطبيقه بالترتيب */
@@ -2232,6 +2256,140 @@
     lampWires(false);
     lampLamp(false);
     lampTip("", "");
+  }
+
+
+  /* ---------- ١٢ب: التوصيل على التوالي — بطاريتين + مفتاح + جلفانومتر + مروحة ---------- */
+  var SER;
+  function serObj() {
+    if (SER) return SER;
+    SER = { bat1: null, bat2: null, sw: null, swHit: null, batHit: null, mot: null, fan: null, gal: null,
+            needle: null, wires: [], tip: null, table: null, count: 1, closed: false, layout: "row", paths: "one" };
+    return SER;
+  }
+  function serPos(k, dx, dy) {
+    var p = sceneCfg[k] || { x: 0.5, y: 0.5 };
+    return { x: p.x + (dx || 0), y: p.y + (dy || 0) };
+  }
+  function serWire(cls, x, y, w, h) {
+    var d = el("div", "lpw " + cls);
+    d.style.left = (x * 100) + "%"; d.style.top = (y * 100) + "%";
+    d.style.width = (w * 100) + "%"; d.style.height = (h * 100) + "%";
+    scene.appendChild(d); SER.wires.push(d);
+    return d;
+  }
+  function seriesInit() {
+    serObj();
+    scene.classList.add("series");
+    scene.appendChild(el("div", "desk"));
+    var b1 = serPos("battery1_pos"), b2 = serPos("battery2_pos"), sp = serPos("switch_pos"), mp = serPos("motor_pos"), gp = serPos("gal_pos");
+    /* المسار: بطارية ١ ← بطارية ٢ ← مفتاح ← محرك ← رجوع للبطارية */
+    serWire("bot", 0.10, 0.788, 0.24, 0.014);
+    serWire("bot", 0.42, 0.788, 0.12, 0.014);
+    serWire("bot", 0.66, 0.788, 0.10, 0.014);
+    serWire("ret", 0.899, 0.30, 0.012, 0.50);
+    serWire("ret", 0.10, 0.30, 0.012, 0.44);
+    serWire("ret", 0.096, 0.30, 0.42, 0.014);
+    serWire("ret", 0.512, 0.30, 0.39, 0.014);
+    SER.bat1 = el("img", "lpsw"); SER.bat1.src = A[sceneCfg.battery] || ""; SER.bat1.alt = "";
+    SER.bat1.style.left = (b1.x * 100) + "%"; SER.bat1.style.top = (b1.y * 100) + "%";
+    SER.bat1.style.width = "78px"; scene.appendChild(SER.bat1);
+    SER.bat2 = el("img", "lmbat2"); SER.bat2.src = A[sceneCfg.battery] || ""; SER.bat2.alt = "";
+    SER.bat2.style.left = (b2.x * 100) + "%"; SER.bat2.style.top = (b2.y * 100) + "%";
+    scene.appendChild(SER.bat2);
+    SER.sw = el("img", "lpsw"); SER.sw.src = A[sceneCfg.switch_open] || ""; SER.sw.alt = "";
+    SER.sw.style.left = (sp.x * 100) + "%"; SER.sw.style.top = (sp.y * 100) + "%";
+    scene.appendChild(SER.sw);
+    SER.mot = el("div", "lmmot2");
+    SER.mot.style.left = (mp.x * 100) + "%"; SER.mot.style.top = (mp.y * 100) + "%";
+    SER.fan = el("div", "lmfan");
+    for (var i = 0; i < 4; i++) { var bl = el("i", "lmblade b" + i); SER.fan.appendChild(bl); }
+    SER.fan.appendChild(el("i", "lmhub"));
+    SER.mot.appendChild(SER.fan);
+    scene.appendChild(SER.mot);
+    SER.gal = el("div", "lmgal");
+    SER.gal.style.left = (gp.x * 100) + "%"; SER.gal.style.top = (gp.y * 100) + "%";
+    var dial = el("div", "lmdial"); SER.needle = el("i", "lmneedle"); dial.appendChild(SER.needle);
+    SER.gal.appendChild(dial); SER.gal.appendChild(el("span", "lmg", "G"));
+    scene.appendChild(SER.gal);
+    SER.tip = el("div", "mgtip"); scene.appendChild(SER.tip);
+    motion.setBase(SER.bat1, "translate(-50%,-50%)");
+    motion.setBase(SER.sw, "translate(-50%,-50%)");
+    motion.setBase(SER.gal, "translate(-50%,-50%)");
+    motion.setBase(SER.mot, "translate(-50%,-50%)");
+    /* لمس: المفتاح + البطارية التانية */
+    SER.swHit = el("div", "lpswhit");
+    SER.swHit.style.left = (sp.x * 100) + "%"; SER.swHit.style.top = (sp.y * 100) + "%";
+    SER.swHit.style.width = "96px"; SER.swHit.style.height = "70px";
+    scene.appendChild(SER.swHit);
+    SER.swHit.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    SER.swHit.addEventListener("click", function (e) { e.stopPropagation(); if (nt.active) return; seriesSwitch(!SER.closed); });
+    SER.batHit = el("div", "lmbathit");
+    SER.batHit.style.left = (b2.x * 100) + "%"; SER.batHit.style.top = ((b2.y - 0.02) * 100) + "%";
+    SER.batHit.style.width = "84px"; SER.batHit.style.height = "96px";
+    scene.appendChild(SER.batHit);
+    SER.batHit.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    SER.batHit.addEventListener("click", function (e) { e.stopPropagation(); if (nt.active) return; seriesCount(SER.count === 1 ? 2 : 1); });
+    seriesSync();
+  }
+  function seriesSwitch(on) {
+    SER.closed = !!on;
+    SER.sw.src = A[on ? sceneCfg.switch_closed : sceneCfg.switch_open] || "";
+    motion.impact(SER.sw, "bounce");
+    seriesSync();
+  }
+  function seriesCount(n) {
+    SER.count = n;
+    SER.bat2.classList.toggle("on", n > 1);
+    seriesLayout(SER.layout);
+    seriesSync();
+  }
+  function seriesLayout(kind) {
+    SER.layout = kind === "side" ? "side" : "row";
+    var b1 = serPos("battery1_pos"), b2 = serPos("battery2_pos");
+    var x = SER.layout === "row" ? b2.x : b1.x + 0.14;
+    var y = SER.layout === "row" ? b2.y : b1.y - 0.30;
+    SER.bat2.style.left = (x * 100) + "%";
+    SER.bat2.style.top = (y * 100) + "%";
+    if (SER.batHit) {
+      SER.batHit.style.left = (b2.x * 100) + "%";
+      SER.batHit.style.top = ((b2.y - 0.02) * 100) + "%";
+    }
+  }
+  function seriesPaths(kind) {
+    SER.paths = kind === "many" ? "many" : "one";
+    for (var i = 0; i < SER.wires.length; i++) SER.wires[i].classList.toggle("flow", SER.paths === "one" && SER.closed);
+    seriesSync();
+    if (SER.paths === "many") seriesTip("في التوازي التيار بيتفرّع لمسارات", "warn");
+  }
+  function seriesTip(txt, cls) {
+    var tp = serPos("tip_pos");
+    SER.tip.textContent = txt || "";
+    SER.tip.className = txt ? ("mgtip on " + (cls || "")) : "mgtip";
+    SER.tip.style.left = (tp.x * 100) + "%";
+    SER.tip.style.top = (tp.y * 100) + "%";
+  }
+  function seriesSync() {
+    var on = !!SER.closed, n = SER.count;
+    var speed = on ? (n > 1 ? 2 : 1) : 0;
+    SER.fan.className = "lmfan" + (speed ? (speed > 1 ? " spin fast" : " spin") : "");
+    SER.needle.className = "lmneedle" + (on ? (n > 1 ? " right big" : " right") : "");
+    for (var i = 0; i < SER.wires.length; i++) {
+      SER.wires[i].classList.toggle("hot", on);
+      SER.wires[i].classList.toggle("flow", on && SER.paths === "one");
+    }
+    if (!on) seriesTip("المفتاح مفتوح — مفيش تيار", "no");
+    else if (n > 1) seriesTip("بطاريتين على التوالي — المروحة أسرع والمؤشر أبعد", "ok");
+    else seriesTip("بطارية واحدة — المروحة بطيئة", "warn");
+    try { paintLine(); } catch (e) {}
+  }
+  function seriesReset() {
+    SER.count = 1; SER.closed = false; SER.layout = "row"; SER.paths = "one";
+    if (SER.sw) SER.sw.src = A[sceneCfg.switch_open] || "";
+    seriesLayout("row");
+    if (SER.bat2) SER.bat2.classList.remove("on");
+    seriesSync();
+    seriesTip("", "");
   }
 
   /* ---------- ١٢أ: التيار الكهربي والمحركات ---------- */
